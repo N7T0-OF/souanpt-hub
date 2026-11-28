@@ -62,12 +62,27 @@
     },
 
     /* ── Facture imprimable / PDF ── */
+    /** Lien de paiement en ligne (Paramètres → Intégrations). Stripe d'abord ; un lien
+        PayPal.me reçoit le montant de la facture (3.30). */
+    payLink(inv) {
+      let c = {}; try { c = SiteConfig.get(); } catch {}
+      const ok = u => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
+      const stripe = ok(c.stripeLink), paypal = ok(c.paypalLink);
+      if (stripe) return { url: stripe, label: 'Carte bancaire (Stripe)' };
+      if (!paypal) return null;
+      const amt = Math.round((Number(inv && inv.price) || 0) * 100) / 100;
+      const me = amt > 0 && /paypal\.(me|com\/paypalme)\/[^/?#]+\/?$/i.test(paypal);
+      return { url: me ? paypal.replace(/\/?$/, '/') + amt + 'EUR' : paypal, label: 'PayPal' };
+    },
     print(id) {
       const inv = this.ensureNumber(id); if (!inv) return;
       const s = this.get(), c = this.clientOf(inv) || {};
       if (!s.name) { showToast?.('Renseigne d\'abord tes informations de facturation', '#e4b24a', 3500); return this.openSettings(); }
       const accent = (window.hubAccentHex && hubAccentHex()) || '#C8FF00';
       const paid = inv.status === 'paid';
+      const pay = paid ? null : this.payLink(inv);
+      let qr = '';
+      if (pay && typeof qrcode === 'function') { try { const q = qrcode(0, 'M'); q.addData(pay.url); q.make(); qr = q.createSvgTag({ cellSize: 3, margin: 1, scalable: true }); } catch {} }
       const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Facture ${e(inv.number)} — ${e(s.name)}</title>
 <style>
 @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:12px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#141414;margin:0;padding:24px}
@@ -81,6 +96,7 @@ td{padding:10px 6px;border-bottom:1px solid #eee}td.n,th.n{text-align:right;whit
 .stamp{display:inline-block;margin-top:10px;padding:4px 10px;border:2px solid #1d7a46;color:#1d7a46;font-weight:800;border-radius:6px;transform:rotate(-3deg)}
 .note{margin:18px 0 0;padding:10px 12px;border-left:3px solid ${accent};background:#f7f7f7;white-space:pre-line}
 .legal{margin-top:26px;font-size:10px;color:#555;border-top:1px solid #eee;padding-top:10px}.legal p{margin:2px 0}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:18px 0 0;padding:12px 14px;border:1px solid #ddd;border-left:3px solid ${accent};border-radius:8px}.pay h3{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#777;margin:0 0 4px}.pay p{margin:0}.pay a{color:#141414;word-break:break-all}.pay svg{width:92px;height:92px;flex-shrink:0}
 .bar{position:fixed;bottom:14px;right:14px}.bar button{font:600 12px system-ui;padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
 @media print{.bar{display:none}body{padding:0}}
 </style></head><body>
@@ -94,6 +110,7 @@ td{padding:10px 6px;border-bottom:1px solid #eee}td.n,th.n{text-align:right;whit
 <table><thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">Prix unitaire</th><th class="n">Total</th></tr></thead>
 <tbody>${this.linesOf(inv).map(l => `<tr><td>${e(l.label)}</td><td class="n">${String(l.qty).replace('.', ',')}</td><td class="n">${eur(l.unit)}</td><td class="n">${eur(Math.round(l.qty * l.unit * 100) / 100)}</td></tr>`).join('')}</tbody></table>
 <div class="tot"><div><span>Total HT</span><span>${eur(inv.price)}</span></div><div class="g"><span>Net à payer</span><span>${eur(inv.price)}</span></div>${paid ? '<span class="stamp">PAYÉE</span>' : ''}</div>
+${pay ? `<div class="pay"><div><h3>Payer en ligne</h3><p>${e(pay.label)} — scanne le QR code ou ouvre :<br><a href="${e(pay.url)}">${e(pay.url)}</a></p></div>${qr}</div>` : ''}
 ${inv.notes ? `<p class="note">${e(inv.notes)}</p>` : ''}
 <div class="legal">
 ${s.mentions ? `<p>${e(s.mentions)}</p>` : ''}
@@ -116,7 +133,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       const subject = (late ? 'Relance — ' : 'Rappel — ') + 'facture ' + inv.number + ' (' + inv.name + ')';
       const body = `Bonjour${inv.client ? ' ' + inv.client : ''},\n\n${late
         ? 'Sauf erreur de ma part, la facture ' + inv.number + ' d\'un montant de ' + eur(inv.price) + ', arrivée à échéance le ' + fr(this.dueAt(inv)) + ', reste à régler.'
-        : 'Petit rappel : la facture ' + inv.number + ' d\'un montant de ' + eur(inv.price) + ' arrive à échéance le ' + fr(this.dueAt(inv)) + '.'}\n${s.iban ? '\nIBAN : ' + s.iban + '\n' : ''}\nMerci par avance,\n${s.name || ''}`;
+        : 'Petit rappel : la facture ' + inv.number + ' d\'un montant de ' + eur(inv.price) + ' arrive à échéance le ' + fr(this.dueAt(inv)) + '.'}\n${this.payLink(inv) ? '\nPayer en ligne : ' + this.payLink(inv).url + '\n' : ''}${s.iban ? '\nIBAN : ' + s.iban + '\n' : ''}\nMerci par avance,\n${s.name || ''}`;
       const href = 'mailto:' + encodeURIComponent(c.email || '') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
       const list = this.invoices(), i = list.find(x => x.id === id);
       if (i) { i.remindedAt = Date.now(); i.reminders = (i.reminders || 0) + 1; this.saveInvoices(list); }
@@ -518,6 +535,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
         ${f('mentions', 'Mention TVA', s.mentions, 'maxlength="300"')}
         <div class="biz-row">${f('terms', 'Délai de paiement (jours)', s.terms, 'type="number" min="0" max="120"')}${f('ceiling', 'Plafond annuel (€)', s.ceiling, 'type="number" min="0" step="100"')}</div>
         ${f('iban', 'IBAN (facultatif, affiché sur la facture)', s.iban, 'maxlength="40" autocomplete="off"')}
+        <p class="biz-hint">${this.payLink({ price: 0 }) ? '✓ Paiement en ligne : ' + e(this.payLink({ price: 0 }).label) + ' — lien et QR code ajoutés aux factures et aux relances.' : 'Paiement en ligne : ajoute un lien Stripe ou PayPal dans Paramètres → Intégrations, il apparaîtra sur tes factures avec un QR code.'}</p>
         <label class="edw-tog" style="font-size:11px"><input type="checkbox" id="bz-b2b"${s.b2b ? ' checked' : ''}> Mentions de retard pour clients professionnels</label>
         <div class="biz-card-f"><button class="btn btn-accent" data-ok>Enregistrer</button></div></div>`;
       document.body.appendChild(box);

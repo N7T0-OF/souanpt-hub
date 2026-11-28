@@ -24,7 +24,7 @@
   const PAGES = [
     ['overview', '🏠', 'Vue d\'ensemble'], ['editor', '✏️', 'Éditeur de site'], ['storage', '💾', 'Stockage'],
     ['cp', '🗂️', 'Clients & Projets'], ['devis', '📥', 'Clients & Projets › Demandes & Devis'], ['portals', '🔗', 'Clients & Projets › Portails'],
-    ['facturation', '💶', 'Facturation'], ['avis', '⭐', 'Avis'], ['settings', '⚙️', 'Paramètres'], ['tools', '🧰', 'Outils (image, palette, contraste, QR)'],
+    ['facturation', '💶', 'Facturation'], ['avis', '⭐', 'Avis'], ['settings', '⚙️', 'Paramètres'], ['tools', '🧰', 'Outils (image, palette, contraste, QR)'], ['jobs', '💼', 'Emploi (offres, candidatures)'],
   ];
   const ACTIONS = [
     { ic: '👤', t: 'Nouveau client', k: 'creer ajouter client fiche', run: () => window.openClientForm && openClientForm() },
@@ -33,6 +33,8 @@
     { ic: '🔗', t: 'Créer un lien de demande', k: 'demande lien brief client', run: () => { page('devis'); later(() => window.QuoteUI && QuoteUI.newRequestLink && QuoteUI.newRequestLink(), 150); } },
     { ic: '🚀', t: 'Publier le site', k: 'publier deployer mettre en ligne site', run: () => window.edDeploy && edDeploy() },
     { ic: '🅱', t: 'Ajout rapide depuis Behance', k: 'behance sync synchroniser importer projets rss ajout rapide', run: () => window.syncBehance && syncBehance() },
+    { ic: '📱', t: 'Sankai Life (application Android)', k: 'sankai life application android apk telecharger productivite', run: () => { showPage('settings'); const el = [...document.querySelectorAll('.settings-nav-item')].find(n => n.textContent.includes('Sankai')); if (typeof settingsTab === 'function') settingsTab('sankai', el); } },
+    { ic: '💼', t: 'Préparer une candidature', k: 'emploi job candidature postuler offre recherche', run: () => { showPage('jobs'); } },
     { ic: '🧾', t: 'Mes infos de facturation', k: 'siret adresse mentions iban facturation reglages', run: () => { page('facturation'); later(() => window.Biz && Biz.openSettings(), 150); } },
     { ic: '🧾', t: 'Facture détaillée (plusieurs lignes)', k: 'facture lignes quantite modele devis', run: () => { page('facturation'); later(() => window.Biz && Biz.newDetailed(), 150); } },
     { ic: '📉', t: 'Ajouter une dépense', k: 'depense charge achat frais', run: () => { page('facturation'); later(() => window.Biz && Biz.openExpense && Biz.openExpense(), 150); } },

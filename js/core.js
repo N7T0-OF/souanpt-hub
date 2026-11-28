@@ -2264,6 +2264,10 @@ function filterTag(t){
   });
   return false;
 }
+/* 3.30 : lien filtré #tag=… (candidatures) → la grille s'ouvre déjà filtrée sur ce tag. */
+(function(){var m=/^#tag=([^&]+)/.exec(location.hash||'');if(!m)return;var t='';try{t=decodeURIComponent(m[1]).toLocaleLowerCase('fr');}catch(e){return;}
+function go(){filterTag(t);var s=document.getElementById('projects');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start'});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,60);})();
 /* Le fichier public ne contient que les projets effectivement présents sur le
    site. La valeur statique reste visible si le réseau est indisponible. */
 (function(){var els=[].slice.call(document.querySelectorAll('.kpi[data-project-count]'));if(!els.length)return;

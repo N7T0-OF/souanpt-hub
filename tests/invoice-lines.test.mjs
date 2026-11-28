@@ -86,5 +86,5 @@ test('due-date reminders: one per day for overdue invoices, one per invoice due 
   assert.equal(B.dueReminders(now), 0, 'idempotent');
   assert.equal(B.dueReminders(now + DAY), 1, 'next day: one new overdue summary only');
   const quote = readFileSync(new URL('../js/quote.js', import.meta.url), 'utf8');
-  assert.match(quote, /\['facturation', 'avis', 'devis', 'cp'\]\.includes\(n\.page\)/, 'notification page button is allowlisted');
+  assert.match(quote, /\['facturation', 'avis', 'devis', 'cp'(, 'jobs')?\]\.includes\(n\.page\)/, 'notification page button is allowlisted');
 });

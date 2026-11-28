@@ -1336,6 +1336,7 @@ const NOTIFY_EVENTS = [
    À chaque release : prépendre une ligne ici (et rien d'autre).
 ══════════════════════════════════════════════════════════════════════════ */
 const HUB_VERSIONS = [
+  ['3.30.0', "Page Emploi : offres de 4 sites classées selon ton profil, candidature préparée (projets proches, portfolio filtré, message FR/EN), suivi et relances. Factures avec lien et QR de paiement, temps et taux réel par mission, passerelle Sankai Life."],
   ['3.29.2', "Ajout rapide Behance réparé : colle les liens de tes projets, leurs noms viennent de l’oEmbed officiel (Behance a supprimé le flux des profils). Tags : un tag « barre de filtres » ne s’affiche plus sur les pages projet, et la fenêtre Tags indique quand le site en ligne sera à jour."],
   ['3.29.1', "La couleur d’accent du thème colore tout le tableau de bord (et reste lisible). Sur téléphone, le site n’affiche plus la barre de défilement classique quand la barre lumineuse est activée."],
   ['3.29.0', "Téléphone : barre d’onglets flottante en bas (une icône par section), onglets de section en haut, édition rapide du site sans aperçu (liens, projets, tags, musique, profil). Tablette : barre latérale en rail d’icônes."],
@@ -1541,7 +1542,7 @@ const Notify = {
           <div class="nt-d">${QuoteUI._when(n.createdAt)}</div>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          ${['facturation', 'avis', 'devis', 'cp'].includes(n.page) ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();showPage('${n.page}')">Ouvrir</button>` : ''}
+          ${['facturation', 'avis', 'devis', 'cp', 'jobs'].includes(n.page) ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();showPage('${n.page}')">Ouvrir</button>` : ''}
           ${n.action === 'behance-quick' ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();window.BehanceQuick&&BehanceQuick.open()">Choisir</button>` : ''}
           ${n.link ? `<a class="btn btn-ghost" style="font-size:9px;padding:3px 7px" href="${esc(n.link)}" target="_blank" rel="noopener" onclick="Notify.markRead('${esc(n.id)}')">Voir la release</a>` : ''}
           ${n.workspaceId ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.open('${esc(n.id)}','${esc(n.workspaceId)}')">Ouvrir</button>` : ''}

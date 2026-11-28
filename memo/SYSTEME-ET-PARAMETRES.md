@@ -17,3 +17,8 @@ Module `js/system.js` (`HubSystem`) + réorganisation de Paramètres (`app.html`
 ## Accent du tableau de bord (3.29.1)
 
 Le tableau de bord n’appliquait l’accent du site que depuis l’outil Palette ; 🎨 Thème et le chargement de la page l’ignoraient. Désormais `SiteConfig.save` appelle `HubAccent.sync()` (donc 🎨 Thème, Palette, édition rapide, import de configuration), ainsi que le chargement de `core.js` sur la page du hub et l’événement `storage` (autre onglet, synchro). `HubAccent.readable()` éclaircit un accent trop sombre pour le fond du tableau de bord (contraste ≥ 3:1 avec #080808) ; le site publié garde la couleur exacte. Le bouton « Ajouter un raccourci » suit aussi l’accent et passe au-dessus de la barre d’onglets sur téléphone.
+
+## Sankai Life et soutien (3.30.0)
+
+- Onglet 📱 Sankai Life (`settingsRenderSankai`) : passerelle vers l’application Android du propriétaire (dépôt privé `sankai-life`), choisie le 28/11/2026 parmi trois options. Le hub ne touche ni au code ni aux données de l’application : bouton de téléchargement de la dernière version (page Releases), QR code pour l’ouvrir sur le téléphone, couleur d’accent du hub à recopier dans l’app, et, avec la session GitHub, la dernière version lue en lecture seule (`/repos/…/releases/latest`). Recherche : « Sankai Life ».
+- Onglet ❤️ Soutenir : le hub reste gratuit (décision existante). Ajout « Faire connaître souanpt.hub » : copier ou partager le lien de l’accueil (`HUB_HOME_URL`) ; rappel que chaque site publié porte le badge « Made by Souanpt HUB ».
