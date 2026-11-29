@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,8 +34,48 @@ export function buildDistribution({ channel, output, commitSha, builtAt = new Da
   const sha = commitSha || process.env.GITHUB_SHA || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const marker = { version: match[1], commit: sha, builtAt, channel };
   fs.writeFileSync(path.join(out, 'build-info.json'), JSON.stringify(marker, null, 2) + '\n', { flag: 'wx' });
+  stampServiceWorker(out, sha);
   validateDistribution(out, channel);
   return { directory: out, ...marker };
+}
+
+/**
+ * 3.31.6 — le service worker garde sur l'appareil le code public de l'application
+ * (démarrage sans réseau). On lui écrit la liste exacte des fichiers et l'empreinte
+ * de chacun : une nouvelle version ne retélécharge que ce qui a changé.
+ * Contenu : app.html, tout ce qu'il charge localement, tous les scripts (modules à
+ * la demande compris), le manifeste et ses icônes, la page hors ligne. Rien d'autre.
+ */
+export function shellFiles(out) {
+  const rel = f => path.relative(out, f).replace(/\\/g, '/');
+  const set = new Set(['app.html', 'manifest.webmanifest', 'offline.html']);
+  for (const f of listFiles(path.join(out, 'js'))) if (f.endsWith('.js')) set.add(rel(f));
+  for (const f of listFiles(path.join(out, 'icons'))) set.add(rel(f));
+  const html = fs.readFileSync(path.join(out, 'app.html'), 'utf8');
+  for (const [, ref] of html.matchAll(/(?:src|href)\s*=\s*["']([^"'#?]+)/gi)) {
+    if (/^(?:[a-z]+:|\/\/|data:)/i.test(ref) || ref.includes('${') || ref.startsWith('/')) continue;
+    if (!/^(?:\.\/)?(?:icons\/|js\/|firebase\/firebase-config\.js$|manifest\.webmanifest$)/.test(ref)) continue;   // pas les autres pages
+    if (fs.existsSync(path.join(out, ref)) && fs.statSync(path.join(out, ref)).isFile()) set.add(ref.replace(/^\.\//, ''));
+  }
+  return [...set].sort();
+}
+export function stampServiceWorker(out, sha) {
+  const build = String(sha).slice(0, 12);
+  // 3.31.7 : app.html porte sa version ; ses modules à la demande la redemandent (?build=…),
+  // le service worker sert alors exactement les fichiers de cette version.
+  const appFile = path.join(out, 'app.html');
+  const app = fs.readFileSync(appFile, 'utf8');
+  if (!/<meta name="hub-build"/.test(app)) {
+    if (!/<meta charset="UTF-8">/i.test(app)) throw new Error('app.html : balise charset introuvable');
+    fs.writeFileSync(appFile, app.replace(/<meta charset="UTF-8">/i, m => m + '\n<meta name="hub-build" content="' + build + '">'));
+  }
+  const file = path.join(out, 'sw.js');
+  let sw = fs.readFileSync(file, 'utf8');
+  if (!sw.includes("'__SW_VERSION__'") || !sw.includes('/*__SW_SHELL__*/[]')) throw new Error('sw.js : emplacements de version introuvables');
+  const shell = shellFiles(out).map(f => [f, createHash('sha256').update(fs.readFileSync(path.join(out, f))).digest('hex').slice(0, 12)]);
+  sw = sw.replace("'__SW_VERSION__'", JSON.stringify(build)).replace('/*__SW_SHELL__*/[]', JSON.stringify(shell));
+  fs.writeFileSync(file, sw);
+  return shell;
 }
 
 export function validateDistribution(directory, channel) {
@@ -51,7 +92,22 @@ export function validateDistribution(directory, channel) {
     if (!fs.existsSync(path.join(out, icon.src))) throw new Error('Icône du manifeste absente : ' + icon.src);
   }
   // Une ressource absente de la liste STATIC ferait échouer l'installation du service worker.
-  const swStatic = /const STATIC = \[([^\]]*)\]/.exec(fs.readFileSync(path.join(out, 'sw.js'), 'utf8'));
+  const swSource = fs.readFileSync(path.join(out, 'sw.js'), 'utf8');
+  const swShell = /const SHELL = (\[[^\n]*\]);/.exec(swSource);
+  if (!swShell || /__SW_VERSION__/.test(swSource)) throw new Error('Service worker non préparé (liste des fichiers absente)');
+  const shell = JSON.parse(swShell[1]);
+  for (const [asset, rev] of shell) {
+    if (!/^(?:app\.html|manifest\.webmanifest|offline\.html|icons\/[\w.-]+|js\/[\w./-]+\.js|firebase\/firebase-config\.js)$/.test(asset))
+      throw new Error('Fichier inattendu dans le cache du service worker : ' + asset);
+    if (!fs.existsSync(path.join(out, asset))) throw new Error('Ressource du service worker absente : ' + asset);
+    if (createHash('sha256').update(fs.readFileSync(path.join(out, asset))).digest('hex').slice(0, 12) !== rev) throw new Error('Empreinte périmée dans sw.js : ' + asset);
+  }
+  for (const need of ['app.html', 'js/core.js', 'js/finance.js', 'firebase/firebase-config.js'])
+    if (!shell.some(([f]) => f === need)) throw new Error('Le service worker doit garder ' + need);
+  const swVersion = /const VERSION = "([0-9a-f]{12})";/.exec(swSource);
+  const appBuild = /<meta name="hub-build" content="([0-9a-f]{12})">/.exec(fs.readFileSync(path.join(out, 'app.html'), 'utf8'));
+  if (!swVersion || !appBuild || swVersion[1] !== appBuild[1]) throw new Error('Version de app.html différente de celle du service worker');
+  const swStatic = /const STATIC = \[([^\]]*)\]/.exec(swSource);
   if (!swStatic) throw new Error('Liste STATIC du service worker introuvable');
   for (const [, asset] of swStatic[1].matchAll(/'([^']+)'/g)) {
     if (!fs.existsSync(path.join(out, asset))) throw new Error('Ressource du service worker absente : ' + asset);

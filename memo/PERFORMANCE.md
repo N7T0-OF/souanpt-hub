@@ -100,3 +100,11 @@ Depuis 3.30.0 (2 000 429 o bruts, 543 376 o brotli, 44 scripts) : −29,3 % brut
 | Transfert brotli | 369 520 o | 356 265 o (−3,6 %) |
 
 Depuis 3.30.0 : 44 → 36 scripts au démarrage, −31,5 % brut, −34,4 % transférés (brotli). Les QR codes (partage, Sankai Life, facture, connexion par QR) attendent la bibliothèque ; l’impression d’une facture ouvre sa fenêtre pendant le clic puis y écrit la facture, pour ne pas être bloquée par le navigateur.
+
+## 3.31.6 : démarrage du raccourci depuis l’appareil
+
+Avant : le service worker ne gardait rien (page hors ligne et icônes seulement). Chaque ouverture du raccourci retéléchargeait `app.html`, environ 36 scripts et la feuille Google Fonts, qui bloque le premier affichage : sur réseau mobile, l’écran de lancement du téléphone (logo sur fond noir, généré par Android d’après le manifeste) restait affiché pendant tout ce temps.
+
+Maintenant (`sw.js`, liste écrite au déploiement par `scripts/prepare-deploy.mjs`) : 53 fichiers publics (1,63 Mo bruts, ≈ 450 Ko transférés une seule fois) gardés sur l’appareil avec leur empreinte ; le tableau de bord, ses scripts, les modules à la demande et les polices sont servis sans réseau. Une nouvelle version ne retélécharge que les fichiers modifiés et ne remplace l’ancienne que si elle est complète.
+
+Mesures (navigateur intégré, artefact de production servi en local) : lancement servi entièrement par l’appareil (36 scripts sur 36, navigation comprise), premier affichage à 84 ms ; serveur arrêté, l’application s’ouvre quand même (version, menu, module Finances). L’écran de lancement d’Android ne peut pas être supprimé (il couvre le temps de démarrage du navigateur), mais il ne fait plus que passer. Couleur de fond du manifeste alignée sur celle de l’application (#080808) pour éviter un flash.

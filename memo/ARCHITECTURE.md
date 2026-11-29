@@ -33,3 +33,17 @@ Les pages gardent leurs identifiants : `showPage(id)`, raccourcis (G puis …), 
 Chargement à la demande (`js/lazy.js`) : `jobs`, `clientImport`, `devicePair`, et depuis 3.31.3 `finance` et `toolbox`. Finances et Outils sont aussi préchargés au calme quelques secondes après le démarrage ; chaque point d’entrée attend le module (`BizNav.open`, `showPage`, dossier client, formulaire de dépense, recherche, Emploi).
 
 3.31.4 : `js/lazy.js` charge aussi `storageUi` (page Stockage) et `qrcode` (bibliothèque QR) ; `HubLazy.needAll([...])` enchaîne plusieurs modules (fenêtre de connexion par QR = `qrcode` puis `devicePair`). Les pages des espaces fusionnés portent la classe `pg-merged` : leur titre (déjà dans l’onglet) est masqué, l’en-tête ne reste que s’il porte des commandes.
+
+## Lisibilité (3.31.5)
+
+- Gris secondaires relevés (`--muted` #808080, `--muted2` #969696, `--muted3` #ababab) : contraste ≥ 4,5:1 sur les fonds (norme WCAG AA) ; avant, #444 donnait 1,97:1.
+- Plancher de lisibilité sur téléphone : `scripts/mobile-readability.mjs` génère dans `app.html` (entre les marqueurs `lisibilite:debut` / `lisibilite:fin`) des règles qui agrandissent sous 820 px les textes de 7 à 10 px (8 → 10,5 px, 9 → 11 px, 10 → 11,5 px), y compris les tailles écrites dans les gabarits (`style="font-size:9px"`). Pastilles et touches de clavier exclues. Après un changement de taille de police : `node scripts/mobile-readability.mjs` (un test échoue sinon). Mesure : 316 textes sous 10,5 px sur les 12 pages en largeur téléphone → 12, sans débordement.
+- Notifications : panneau pleine largeur et dans l’écran sur téléphone, bouton de fermeture, filtre actif visible, actions sous le texte.
+
+## Service worker : versions et hors connexion (3.31.7)
+
+- `app.html` porte sa version (`<meta name="hub-build">`, écrite au déploiement, identique à `VERSION` de `sw.js`, contrôlé par `validateDistribution`). `js/lazy.js` redemande chaque module avec `?build=<version>` ; le service worker sert alors les fichiers de **cette** version. Il garde la version courante et la précédente (registre `souanpt-meta`) : une page restée ouverte sur l’ancienne version ne reçoit jamais un module plus récent ; les versions plus anciennes sont supprimées.
+- Mise à jour ignorée : l’ancienne version continue de tout servir, en entier, jusqu’au lancement suivant. Une version qui ne peut pas être entièrement téléchargée ou stockée (réseau, stockage plein) n’est jamais installée. Entrée de cache perdue → le fichier vient du réseau.
+- Polices Google gardées dès l’installation (feuille + fichiers) : disponibles hors connexion.
+- Application installée : `navigator.storage.persist()` demande au navigateur de ne pas effacer les données pour faire de la place (sans fenêtre sur Chrome, Edge, Safari).
+- Vérifié dans le navigateur sur un artefact de production, serveur arrêté : lancement, Finances et Outils (modules demandés avec `?build=`), polices DM Mono et Syne servies depuis l’appareil. Tests : `sw-shell` (mises à jour successives v1 → v2 → v3, mise à jour ignorée, entrée perdue, fichier manquant, stockage plein, développement local).

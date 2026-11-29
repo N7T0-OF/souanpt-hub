@@ -13,6 +13,9 @@
 ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // 3.31.7 : version de cette page (écrite au déploiement) — ses modules sont redemandés
+  // avec elle, le service worker sert donc ceux de la même version, jamais d'une plus récente.
+  const BUILD = (document.querySelector('meta[name="hub-build"]') || {}).content || '';
   const MAP = { jobs: 'js/jobs.js', clientImport: 'js/client-import.js', devicePair: 'js/device-pair.js', finance: 'js/finance.js', toolbox: 'js/toolbox.js', storageUi: 'js/storage-ui.js', qrcode: 'js/vendor/qrcode.min.js' };
   const pending = {};
   const Lazy = {
@@ -23,7 +26,7 @@
       if (!src) return Promise.reject(new Error('module inconnu : ' + name));
       pending[name] = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = src; s.async = true;
+        s.src = BUILD ? src + '?build=' + encodeURIComponent(BUILD) : src; s.async = true;
         s.onload = () => resolve();
         s.onerror = () => { delete pending[name]; reject(new Error('chargement impossible : ' + src)); };
         document.head.appendChild(s);

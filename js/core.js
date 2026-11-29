@@ -3271,9 +3271,11 @@ async function autoBackup(opts) {
   // commit du manifeste et la suppression de fichiers. Ne jamais supposer
   // qu'une lecture GitHub ratée signifie « dépôt vierge ».
   if (window.HubSync) {
-    const sync = await HubSync.boot();
+    // 3.31.7 : l'envoi d'une résolution de conflit (et lui seul) passe malgré le blocage « resolving ».
+    const resolution = !!(opts && opts.resolution);
+    const sync = resolution ? null : await HubSync.boot();
     const blocked = HubSync.blocked(user.login);
-    if (sync?.error || sync?.legacy || blocked) {
+    if (sync?.error || sync?.legacy || (blocked && !(resolution && blocked.reason === 'resolving'))) {
       return { pushed: 0, deleted: 0, blocked: true,
         reason: blocked?.reason || (sync?.legacy ? 'legacy' : 'read'),
         conflicts: blocked?.conflicts || sync?.conflicts || [] };
@@ -3410,8 +3412,11 @@ function hubAccentHex() {
   try { const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#C8FF00'; } catch { return '#C8FF00'; }
 }
 if (typeof window !== 'undefined') window.hubAccentHex = hubAccentHex;
-function showToast(msg, color, dur) {
+function showToast(msg, color, dur, onTap) {
   const el = document.getElementById('sm2-toast'); if (!el) return;
+  // 3.31.5 : un message peut porter une action (touché = action, le message se ferme).
+  el.onclick = typeof onTap === 'function' ? () => { el.classList.remove('show'); onTap(); } : null;
+  el.classList.toggle('tap', typeof onTap === 'function');
   // Succès (ancien vert #2e9a63 → var(--green)) : couleur dynamique du site, texte lisible dessus.
   const success = /^(#2e9a63|var\(--green\))$/i.test(String(color || ''));
   el.textContent = msg; el.style.background = success ? 'var(--accent)' : (color || '#1a1a1a'); el.style.color = success ? 'var(--on-accent,#060606)' : '#fff';

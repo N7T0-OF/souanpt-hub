@@ -12,7 +12,7 @@ for (const channel of ['github-pages', 'cloudflare']) {
     t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
     const result = buildDistribution({ channel, output, commitSha: 'a'.repeat(40), builtAt: '2026-10-21T00:00:00.000Z' });
     assert.equal(result.commit, 'a'.repeat(40));
-    assert.equal(result.version, '3.31.4');
+    assert.equal(result.version, '3.31.7');
     assert.equal(validateDistribution(output, channel).info.channel, channel);
     assert.equal(fs.existsSync(path.join(output, 'docs')), false);
     assert.equal(fs.existsSync(path.join(output, 'README.md')), false);
@@ -25,7 +25,7 @@ for (const channel of ['github-pages', 'cloudflare']) {
   });
 }
 
-test('the web app manifest is installable and the service worker never caches pages', () => {
+test('the web app manifest is installable; the service worker keeps only public code, never data or API answers', () => {
   const root = new URL('../', import.meta.url);
   const manifest = JSON.parse(fs.readFileSync(new URL('manifest.webmanifest', root), 'utf8'));
   assert.equal(manifest.display, 'standalone');
@@ -35,9 +35,13 @@ test('the web app manifest is installable and the service worker never caches pa
   assert.ok(manifest.icons.some(i => i.purpose === 'maskable'));
 
   const sw = fs.readFileSync(new URL('sw.js', root), 'utf8');
-  assert.match(sw, /req\.mode !== 'navigate'/, 'only page navigations are intercepted');
-  assert.doesNotMatch(sw, /cache\.put|caches\.open\([^)]*\)\.then\([^)]*put/, 'no response is written to the cache at runtime');
-  assert.match(sw, /fetch\(req\)\.catch\(\(\) => caches\.match\('offline\.html'\)\)/, 'network first, offline page as fallback');
+  // 3.31.6 : démarrage depuis l'appareil. Seul le code public listé au déploiement est gardé ;
+  // relais, portail client, marqueur de version et autres sites passent toujours par le réseau.
+  assert.match(sw, /if \(\/\^\(api\|c\|u\)\\\/\/\.test\(rel\) \|\| rel === 'build-info\.json' \|\| rel === 'sw\.js'\) return;/, 'API, client portal and version marker never cached');
+  assert.match(sw, /if \(req\.method !== 'GET'\) return;/);
+  assert.match(sw, /if \(url\.origin !== self\.location\.origin \|\| !url\.pathname\.startsWith\(scope\)\) return;/, 'other sites (GitHub, Firebase…) untouched');
+  assert.match(sw, /event\.respondWith\(fetch\(req\)\.catch\(\(\) => caches\.match\('offline\.html'\)\)\)/, 'other pages: network first, offline page as fallback');
+  assert.match(sw, /const SHELL = \/\*__SW_SHELL__\*\/\[\];/, 'the list is written at deploy time (nothing cached in local development)');
 
   for (const page of ['index.html', 'app.html']) {
     const html = fs.readFileSync(new URL(page, root), 'utf8');

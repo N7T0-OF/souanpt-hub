@@ -29,9 +29,37 @@
     try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < SNOOZE_MS; } catch { return false; }
   };
 
+  // 3.31.7 : application installée → on demande au navigateur de ne pas effacer ses données
+  // (stockage local, copie de l'application) pour faire de la place. Sans fenêtre sur Chrome,
+  // Edge et Safari ; le navigateur décide.
+  try { if (installed() && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch {}
+
   // Service worker : seulement en HTTPS (ou localhost), condition des navigateurs.
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    // 3.31.6 : l'application démarre depuis l'appareil (sw.js). Une nouvelle version se
+    // prépare en arrière-plan ; la page ouverte garde son code jusqu'au prochain lancement,
+    // ou tout de suite si l'on touche « Nouvelle version prête ».
+    let wantReload = false, lastCheck = Date.now();
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (wantReload) location.reload(); });
+    const offer = w => {
+      if (!w || !navigator.serviceWorker.controller) return;   // première installation : rien à annoncer
+      const go = () => { wantReload = true; w.postMessage({ type: 'SKIP_WAITING' }); };
+      try { if (typeof showToast === 'function') showToast('✨ Nouvelle version prête · touche ici pour l’ouvrir', 'var(--green)', 15000, go); } catch {}
+    };
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        if (reg.waiting) offer(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+          const w = reg.installing;
+          if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+        });
+        // Raccourci resté ouvert en arrière-plan : on regarde s'il y a du neuf au retour (30 min au plus).
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 30 * 60 * 1000) return;
+          lastCheck = Date.now(); reg.update().catch(() => {});
+        });
+      }).catch(() => {});
+    });
   }
 
   const css = `

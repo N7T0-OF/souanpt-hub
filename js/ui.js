@@ -733,6 +733,7 @@ const BubbleWidget = {
     const result = await autoBackup({ force: true });
     if(result?.blocked){
       if(btn){btn.textContent='↑ Sauver';btn.disabled=false;}
+      if ((result.reason === 'conflict' || result.reason === 'resolving') && window.HubSync) { HubSync.openResolver(); return; }   // 3.31.5 : choisir la version à garder
       showToast('⚠ Sauvegarde arrêtée : conflit entre appareils. Tes deux versions sont protégées.','#e4b24a',8000);
       return;
     }

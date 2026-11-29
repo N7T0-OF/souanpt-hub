@@ -31,7 +31,8 @@
   --accent-hover:color-mix(in srgb,var(--accent) 85%,#fff);
   --gold:#c9922a; --gold-l:#e4b24a;
   --green:var(--accent); /* 3.20 : le « succès » prend la couleur dynamique du site (plus de vert fixe) */ --red:#c0392b; --blue:#2d7dd2;
-  --text:#f0ece4; --muted:#444; --muted2:#666; --muted3:#888;
+  /* 3.31.5 : gris secondaires relevés pour la lisibilité (contraste ≥ 4,5:1 sur --s1, norme WCAG AA ; avant #444 = 1,97:1, #666 = 3,34:1) */
+  --text:#f0ece4; --muted:#808080; --muted2:#969696; --muted3:#ababab;
   --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.11);
   --sb-w:220px; --r:8px;
   --gold-dim:rgba(201,146,42,.12); --gold-border:rgba(201,146,42,.25); --gold-glow:rgba(201,146,42,.2);
@@ -599,6 +600,36 @@ body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;disp
   z-index:900;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;
 }
 #sm2-toast.show{opacity:1}
+#sm2-toast.tap.show{pointer-events:auto;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 3.31.5 : choix de version après un conflit entre appareils (js/hub-sync.js) */
+#sync-modal{position:fixed;inset:0;z-index:1250;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.sync-card{width:min(600px,100%);max-height:90vh;overflow:auto;background:var(--s1);border:1px solid var(--border2);border-radius:14px;padding:16px 18px;box-shadow:0 20px 60px #000a}
+.sync-h{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:6px}
+.sync-p{font-size:12.5px;line-height:1.6;color:var(--muted);margin:0 0 12px}.sync-p b{color:var(--text)}
+.sync-i{border:1px solid var(--border);border-radius:12px;padding:10px 12px 12px;margin:0 0 10px}
+.sync-i legend{font-size:13px;font-weight:700;padding:0 6px}
+.sync-l{margin:4px 0 8px;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)}
+.sync-t{font-size:11.5px;border:1px solid var(--border);border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.sync-tr{display:grid;grid-template-columns:minmax(80px,1fr) 1.3fr 1.3fr;gap:8px;padding:7px 9px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.sync-tr:first-child{border-top:none}.sync-th{background:var(--s2);font-weight:700;color:var(--muted2);font-size:10.5px}
+.sync-tr code{font-size:11px;color:var(--text)}.sync-more{padding:6px 9px;font-size:11px;color:var(--muted2);border-top:1px solid var(--border)}
+.sync-c{display:flex;gap:8px;flex-wrap:wrap}.sync-c label{flex:1 1 180px;display:flex;align-items:center;gap:8px;font-size:12.5px;border:1px solid var(--border2);border-radius:10px;padding:10px 12px;cursor:pointer}
+.sync-c label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.sync-err{font-size:12px;color:#e4b24a;margin:4px 0 0}
+.sync-modes{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.sync-modes label{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5;border:1px solid var(--border2);border-radius:10px;padding:9px 11px;cursor:pointer;color:var(--muted)}
+.sync-modes label b{color:var(--text)}.sync-modes label em{color:#e4b24a;font-style:normal}.sync-modes input{margin-top:3px;flex-shrink:0}
+.sync-modes label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.sync-items{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}.sync-items[hidden]{display:none}
+.sync-bulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted2);margin-bottom:6px}.sync-bulk span{flex:1 1 auto}.sync-bulk .btn{font-size:11px;padding:5px 9px}
+.sync-it{border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:7px}
+.sync-it-h{font-size:12.5px;font-weight:700;margin-bottom:4px;overflow-wrap:anywhere}
+.sync-it-f{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted);margin-bottom:7px;overflow-wrap:anywhere}.sync-it-f i{font-style:normal;color:var(--muted2)}.sync-it-f b{color:var(--text);font-weight:600}
+.sync-it .sync-c label{flex:1 1 120px;padding:8px 10px;font-size:12px}
+.sync-ba{display:flex;gap:6px;flex-wrap:wrap}
+.sync-f{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+#int-sync-state{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1px solid #e4b24a66;background:#e4b24a14;font-size:12px;line-height:1.5}
+#int-sync-state[hidden]{display:none}
 
 /* ── EMPTY STATE ── */
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px;text-align:center}
@@ -1088,16 +1119,19 @@ html.hub-calm *,html.hub-calm *::before,html.hub-calm *::after{animation-duratio
   border-bottom:1px solid var(--border);font-size:12px}
 .nt-filters{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .nt-filters button{background:var(--s2);border:1px solid var(--border);border-radius:999px;
-  color:var(--muted);font-family:inherit;font-size:9px;padding:3px 9px;cursor:pointer}
+  color:var(--muted);font-family:inherit;font-size:10.5px;padding:4px 10px;cursor:pointer;white-space:nowrap}
 .nt-filters button:hover{color:var(--accent);border-color:var(--accent)}
+.nt-filters button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.nt-head-a{display:flex;gap:6px;align-items:center}.nt-head-a .btn{font-size:10.5px;padding:4px 9px}
+.nt-acts{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}.nt-acts .btn{font-size:10.5px;padding:4px 9px}
 #nt-list{max-height:52vh;overflow-y:auto}
 .nt-item{display:flex;gap:10px;align-items:flex-start;padding:10px 13px;border-bottom:1px solid var(--border)}
 .nt-item:last-child{border-bottom:none}
 .nt-item.unread{background:color-mix(in srgb,var(--accent) 5%,transparent)}
-.nt-t{font-size:12px;font-weight:700;color:var(--text)}
-.nt-m{font-size:10px;color:var(--muted);line-height:1.5;margin-top:2px}
-.nt-d{display:block;font-size:9px;color:var(--muted2);margin-top:3px}
-.nt-day{position:sticky;top:0;z-index:1;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted2);padding:8px 12px 4px;background:var(--s1)}
+.nt-t{font-size:13px;font-weight:700;color:var(--text)}
+.nt-m{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+.nt-d{display:block;font-size:10px;color:var(--muted2);margin-top:4px}
+.nt-day{position:sticky;top:0;z-index:1;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted2);padding:8px 12px 4px;background:var(--s1)}
 @media(max-width:520px){.qd-ov{align-items:flex-end;padding:0}.qd{max-width:none;border-radius:16px 16px 0 0}}
 .edwin.wide{width:322px}
 /* 3.28 : gestionnaire de tags */
@@ -1658,12 +1692,22 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
   #grp-tabs button{flex:0 0 auto;border:1px solid var(--border);background:var(--s1);color:var(--muted2);font-family:inherit;font-size:11px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
   #grp-tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .biz-tabs{margin:8px 16px 0}
+  /* 3.31.5 : notifications en pleine largeur, jamais hors de l'écran, texte lisible */
+  .nt-panel{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 64px);width:auto;border-radius:16px}
+  #nt-list{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 290px)}
+  .nt-head{font-size:14px;padding:12px 14px}.nt-head-a .btn{font-size:12px;padding:7px 11px}
+  .nt-filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:9px 12px}.nt-filters::-webkit-scrollbar{display:none}
+  .nt-filters button{font-size:12px;padding:6px 12px}
+  .nt-item{flex-wrap:wrap;padding:12px 14px}.nt-t{font-size:14px}.nt-m{font-size:13px}.nt-d{font-size:11.5px}
+  .nt-acts{width:100%}.nt-acts .btn{font-size:12px;padding:7px 11px}
   /* Titre déjà affiché dans la barre du haut : pas de doublon dans la page */
   .page>.section-header:first-child .section-title,.page>.section-header:first-child .section-line{display:none}
   .page>.section-header:first-child:not(:has(.btn,button,select,input)){display:none}
   #sm2-toast{bottom:calc(92px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px);white-space:normal;text-align:center}
   #preview-mode-banner{bottom:calc(88px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:none}
   #sh-btn{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+  /* 3.31.5 : un message ne recouvre plus le bouton « Ajouter un raccourci » */
+  body:has(#sh-btn:not([hidden])) #sm2-toast{bottom:calc(150px + env(safe-area-inset-bottom))}
   /* Fenêtres de l'éditeur : en feuille du bas, au-dessus de la barre */
   .edwin{left:8px!important;right:8px;width:auto!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom));max-height:82vh;z-index:900}
   .edwin .edwin-b{max-height:68vh}
@@ -1711,6 +1755,21 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 .el-chip i{font-style:normal;font-size:9px;color:var(--muted2);margin-left:4px}
 .el-l{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted2);font-weight:700;margin-top:4px}
 .el-empty,.el-hint{font-size:10px;color:var(--muted2);margin:2px}.el-foot{font-size:9px;color:var(--muted2);text-align:center;margin:4px 0 0}
+/* lisibilite:debut — généré par scripts/mobile-readability.mjs, ne pas modifier à la main */
+@media(max-width:820px){
+small{font-size:max(10.5px,.85em)}
+.nav-label,#sp-bub-url,.prop-label,.kpi-label,.ptag,.data-table th,.rstatus,.rstatus-w,.fac-num,.fac-rem,.fac-date small,.biz-d-kpis span,.biz-d-li em,.biz-d-li small,.biz-d-col span,.fac-status,.tag,.stor-path,.media-size,.ntime,.sp-field2 label,.cmdk-g,.sys-bar em,.be-lh,.bq-cvh small,.bq-tags i,.fin-k i,.fin-b-l,.fin-th,.fin-tr em,.fin-mv em,.fin-issue i,.jb-kind,.mp-kpis small,.sk-qr small,.lk-rc-x,.ed-tip,.edperf-tips .ptip button,.edw-l,.edw-kpi i,.edm-car,.ed-blocks-h,.edw-fileinfo,.st-th-tx p,.st-b,.an-flag.chip{font-size:10.5px}
+.pmeta,.filter-chip,.rdate,.rproj,.mbtn,.ov-todo-t small,.biz-d-kpis small,.biz-x,.biz-d-ceil-h,.biz-f,.client-sub,.workflow-trigger,.ed-page-tab,.ps-label,.setting-desc,.behance-connected,.b-section-label,.sm2-tab,.sp-copy2,.sp-bk-row2,#sp-bk-btn2,.sp-footer2,.hintbox,.hg-link code,.cmdk-foot,.sys-ver span,.tb-safe,.tb-drop small,.lk-h,.lk-tx small,.hd-sub,.bq-note,.bq-lk,.bq-tip,.tg-pub,.edw-quick small,.fin-f,.fin-k small,.fin-leg,.fin-x,.fin-mv button,.fin-pk,.fin-pm,.fin-ws-f label,.fin-tr,.mp-rate,.mp-note,.biz-hint,.sk-hint,.jb-credit,.jb-match,.jb-tags i,.jb-due,.jb-kpis small,.jb-at small,.lk-prof-h small,.lk-tip,.lk-fname,.lk-n,#hp-modal .hp-nm,.cat-chip,.int-desc,.int-status,.acc-plan,.th-card,.edperf-top span,.edperf-times,.edperf-tips .ptip,.edw-st,.qf-tag,.qd-b .edw-l,.nt-day,.tg-n,.tg-seg button,.tg-mh,.tg-pt,.edw-sec-rst,.bn-img>span,.edm-tx small,.edw-soc-tx i,.edw-soc-grid .edp-b,.edw-drop #ap-dz span,.edw-fx2 label,.st-th-b,.st-s,.st-rk,.st-rs,.st-rd,.st-prev-s,.edtb-hint,.cp-col-n,.cp-chip,.an-sync,.an-kpi-l,.an-card-sub,.ov-c-l,.cw-sec-a,.cw-sib-l,.cw-st,.cw-cand-h,.cw-mini-btn,.cw-foot,.cw-val-ok,.cw-val-li code,.cw-val-a .cw-btn,.cw-val-f,.cw-val-more>summary,.cw-warn,.el-chip i,.el-l,.el-foot{font-size:11px}
+.data-table,.rtext,.fac-row,.biz-d-per button,.biz-d-cus,.biz-d-cus input,.biz-d-h,.biz-d-li,.biz-d-none,.biz-d-warn,.workflow-item,.stor-file,.media-name,.setting-group-title .step-num,.b-section-remove,.nt,#sp-hd-handle2,#sp-site-url2,.empty-sub,.pc-act,.infobox,.gate-sub,.gate-or,.gate-msg,.gate-links,.seo-share span,.seo-list small,.cmdk-t small,.sys-sub,.sys-notes,.sys-bar,.sys-kv,.sys-keys,#hub-update .btn,.pair-steps,.be-lt,.tb-res>div,.tb-sw,.tb-sw code,.lk-act button,.edwin .hd-tx b,.bq-ht small,.bq-tools .btn,.bq-opt,.bq-cvh,.bq-row .btn,.fin-f .prop-input,.fin-share,.fin-tr,.fin-li,.fin-lf .prop-input,.fin-mv,.fin-rel,.fin-issue,.mp-seg button,.jb-src,.jb-hint,.jb-meta,.jb-act .btn,.jb-via,.jb-st,.lk-chip,.lk-empty,.lk-fact button,.lk-dropzone,.ed-dev-btn,.inv-pg,.cat-chip .x,.conn-sub,.eg-ar,.fx-tog,.edw-sty,.edw-tog,.qf-chip,.qf-chip button,.nt-d,.tg-btn,.tg-mi,.tg-mv button,.tg-empty,.tg-ck,.edw-kpi span,.edtb-b,.edw-kpi-mv button,.edw-soc-tx b,.edw-drop #ap-dz b,.st-f,.st-act button,.st-bulk-a button,.st-undo button,.edp-b,.ed-modes button,.cp-create-opt small,.cp-pcard-client,.cp-pcard-foot,.cp-row-sub,.cp-client-meta,.cp-roster-sub,.cp-metric small,.cp-bulk input,.cp-bulk select,.client-card .client-extra h4,.client-biz,.an-live,.an-empty-mini,.ov-ev-time,.cw-stage,.cw-btn,.cw-sec-h,.cw-chip,.cw-tot,.cw-val-li,.portal-step p,.portal-wizard-progress,.bve-sl,.bve-adv summary,.el-head p,.el-st small,.el-lt small,.el-empty,.el-hint{font-size:11.5px}
+[style*="font-size:7px"],[style*="font-size: 7px"]{font-size:9.5px!important}
+[style*="font-size:8px"],[style*="font-size: 8px"]{font-size:10.5px!important}
+[style*="font-size:9px"],[style*="font-size: 9px"]{font-size:11px!important}
+[style*="font-size:10px"],[style*="font-size: 10px"]{font-size:11.5px!important}
+[style*="font-size:7.5px"],[style*="font-size: 7.5px"]{font-size:10px!important}
+[style*="font-size:8.5px"],[style*="font-size: 8.5px"]{font-size:10.5px!important}
+[style*="font-size:9.5px"],[style*="font-size: 9.5px"]{font-size:11.5px!important}
+}
+/* lisibilite:fin */
 </style>
 </head>
 <body>
@@ -1958,7 +2017,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
       <div class="nt-panel" id="nt-panel" style="display:none">
         <div class="nt-head">
           <b>Notifications<span id="nt-ver" style="font-size:9px;color:var(--muted2);font-weight:600;margin-left:6px"></span></b>
-          <button class="btn btn-ghost" style="font-size:9px;padding:3px 8px" onclick="Notify.markAllRead()">Tout marquer comme lu</button>
+          <div class="nt-head-a"><button class="btn btn-ghost" onclick="Notify.markAllRead()" title="Tout marquer comme lu" aria-label="Tout marquer comme lu">✓ Tout lu</button><button class="btn btn-ghost" onclick="Notify.toggleInbox()" aria-label="Fermer les notifications" title="Fermer">✕</button></div>
         </div>
         <div class="nt-filters">
           <button onclick="Notify.setFilter('all')">Toutes</button>
@@ -2706,6 +2765,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
                 <div id="int-github-mount" style="padding-top:10px"></div>
                 <div class="gc" style="padding:14px;margin-top:12px">
                   <div style="font-size:11px;font-weight:700;margin-bottom:8px">💾 Sauvegarde &amp; données</div>
+                  <div id="int-sync-state" role="status" hidden></div>
                   <div style="display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted2);margin-bottom:10px">
                     <span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0"></span>
                     Sauvegarde auto toutes les 5 min, <strong>uniquement si quelque chose a changé</strong> (1 commit atomique, sinon 0 requête) · dernière : <span id="int-bk-time" style="color:var(--text)">—</span><br>
@@ -3046,6 +3106,7 @@ async function accSaveDisplay() {
 function intToggle(id) { document.getElementById('int-' + id)?.classList.toggle('open'); }
 function intOpen(id)   { const c = document.getElementById('int-' + id); if (c) { c.classList.add('open'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
 function renderIntegrations() {
+  try { window.HubSync && HubSync.paintState(); } catch {}
   const set = (id, txt, on) => { const el = document.getElementById('int-st-' + id); if (!el) return; el.textContent = txt; el.classList.toggle('on', !!on); };
   set('github', Auth.ok() ? '✓ Connecté' : 'Non connecté', Auth.ok());
   const g = window.Cloud && Cloud.enabled && Cloud.user();
@@ -3085,6 +3146,7 @@ async function intBackupNow() {
   renderIntegrations();
   if (!r) { showToast('✗ Sauvegarde impossible (GitHub injoignable)', '#c0392b', 3500); return; }
   if (r.blocked) {
+    if ((r.reason === 'conflict' || r.reason === 'resolving') && window.HubSync) { HubSync.openResolver(); return; }   // 3.31.5 : choisir la version à garder
     showToast('⚠ Sauvegarde arrêtée : des versions différentes existent. Aucune donnée distante n’a été écrasée.', '#e4b24a', 8000);
     return;
   }

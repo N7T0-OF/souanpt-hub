@@ -1336,6 +1336,9 @@ const NOTIFY_EVENTS = [
    À chaque release : prépendre une ligne ici (et rien d'autre).
 ══════════════════════════════════════════════════════════════════════════ */
 const HUB_VERSIONS = [
+  ['3.31.7', "Conflits entre appareils plus sûrs : « Réunir les deux » garde tout ce qui n’existe que d’un côté (rien n’est effacé en silence) et te fait choisir élément par élément pour ce qui a changé des deux côtés ; chaque option annonce ce qu’elle remplace. La résolution n’est terminée qu’une fois vérifiée sur GitHub : en cas d’échec, tes deux versions restent gardées et l’envoi reprend tout seul. Hors connexion : polices gardées, jamais de mélange entre deux versions de l’application."],
+  ['3.31.6', "Raccourci sur téléphone : l’application démarre depuis l’appareil, sans attendre le réseau (l’écran de lancement ne fait que passer) et s’ouvre même hors connexion. Une nouvelle version se prépare en arrière-plan : « Nouvelle version prête » pour l’ouvrir tout de suite, sinon au prochain lancement. Plus aucun texte trop petit sur téléphone, de 320 à 430 px de large."],
+  ['3.31.5', "Sauvegarde entre appareils : quand une donnée a changé sur deux appareils, une fenêtre montre les différences et te laisse choisir la version à garder (avant, la sauvegarde restait bloquée). Lisibilité : notifications dans l’écran du téléphone, textes secondaires plus contrastés, petits textes agrandis sur téléphone."],
   ['3.31.4', "Démarrage encore plus léger : Stockage et la bibliothèque des QR codes ne se chargent plus qu’au besoin (chaque QR attend sa bibliothèque, l’impression d’une facture aussi). Espaces fusionnés : plus de titre en double sous les onglets."],
   ['3.31.3', "Site publié : l’icône du son n’apparaît que si un son est vraiment lisible (fichier introuvable, économie de données → pas d’icône) ; « Retirer tout le son » enlève aussi le son de clic. Barre latérale plus courte : Facturation rejoint Finances (Factures & dépenses · Vue d’ensemble · Projets & produits · Revenus & import), Outils rejoint Stockage (Fichiers & outils). Finances et Outils ne ralentissent plus le démarrage."],
   ['3.31.2', "Sécurité : un token GitHub collé n’est plus jamais gardé dans le navigateur (il est confié au relais, et une ancienne session est migrée au démarrage) ; aucune sauvegarde vers un dépôt devenu public. Finances : « reste à encaisser » aujourd’hui et en fin de période séparés, mêmes montants partout. Restauration sur un autre appareil vérifiée."],
@@ -1565,6 +1568,7 @@ const Notify = {
       f === 'all' ? true : f === 'unread' ? !n.readAt : (n.category || 'requests') === f);
     const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     let lastDay = '';
+    document.querySelectorAll('.nt-filters button').forEach(btn => btn.classList.toggle('on', (btn.getAttribute('onclick') || '').includes("'" + f + "'")));
     box.innerHTML = list.length ? list.slice().sort((a, b) => this._ms(b.createdAt) - this._ms(a.createdAt)).map(n => {
       const day = this._day(n.createdAt), head = day !== lastDay ? `<div class="nt-day">${esc(day)}</div>` : ''; lastDay = day;
       return head + `
@@ -1574,13 +1578,13 @@ const Notify = {
           <div class="nt-m">${esc(n.message || '')}</div>
           <time class="nt-d" datetime="${this._ms(n.createdAt) ? new Date(this._ms(n.createdAt)).toISOString() : ''}">${esc(this._stamp(n.createdAt))}</time>
         </div>
-        <div style="display:flex;gap:4px;flex-shrink:0">
-          ${['facturation', 'avis', 'devis', 'cp', 'jobs'].includes(n.page) ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();showPage('${n.page}')">Ouvrir</button>` : ''}
-          ${n.action === 'behance-quick' ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();window.BehanceQuick&&BehanceQuick.open()">Choisir</button>` : ''}
-          ${n.link ? `<a class="btn btn-ghost" style="font-size:9px;padding:3px 7px" href="${esc(n.link)}" target="_blank" rel="noopener" onclick="Notify.markRead('${esc(n.id)}')">Voir la release</a>` : ''}
-          ${n.workspaceId ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.open('${esc(n.id)}','${esc(n.workspaceId)}')">Ouvrir</button>` : ''}
-          ${n.readAt ? '' : `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}')" title="Marquer comme lu">✓</button>`}
-          <button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.archive('${esc(n.id)}')" title="Archiver">✕</button>
+        <div class="nt-acts">
+          ${['facturation', 'avis', 'devis', 'cp', 'jobs'].includes(n.page) ? `<button class="btn btn-ghost" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();showPage('${n.page}')">Ouvrir</button>` : ''}
+          ${n.action === 'behance-quick' ? `<button class="btn btn-ghost" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();window.BehanceQuick&&BehanceQuick.open()">Choisir</button>` : ''}
+          ${n.link ? `<a class="btn btn-ghost" href="${esc(n.link)}" target="_blank" rel="noopener" onclick="Notify.markRead('${esc(n.id)}')">Voir la release</a>` : ''}
+          ${n.workspaceId ? `<button class="btn btn-ghost" onclick="Notify.open('${esc(n.id)}','${esc(n.workspaceId)}')">Ouvrir</button>` : ''}
+          ${n.readAt ? '' : `<button class="btn btn-ghost" onclick="Notify.markRead('${esc(n.id)}')" title="Marquer comme lu">✓</button>`}
+          <button class="btn btn-ghost" onclick="Notify.archive('${esc(n.id)}')" title="Archiver">✕</button>
         </div>
       </div>`; }).join('')
       : '<div class="an-empty-mini" style="padding:14px">Aucune notification.</div>';
