@@ -114,7 +114,7 @@ test('jobs: salaried vs freelance; only a freelance mission can become a client 
 
 test('wiring: Finances page, client folder section, lazy Emploi, Firebase SDK only when enabled', () => {
   const app = read('app.html');
-  assert.match(app, /data-page="finances" onclick="showPage\('finances'\)"/); assert.match(app, /<div class="page" id="page-finances">/); assert.match(app, /<script src="js\/finance\.js"><\/script>/);
+  assert.match(app, /data-page="finances" onclick="showPage\('finances'\)"/); assert.match(app, /<div class="page" id="page-finances">/); assert.match(read('js/lazy.js'), /finance: 'js\/finance\.js'/, 'Finances loaded on demand (3.31.3)');
   assert.doesNotMatch(app, /^<script src="https:\/\/www\.gstatic\.com\/firebasejs/m, 'no static Firebase SDK tag any more');
   assert.match(app, /if \(!c \|\| c\.disabled \|\| !c\.apiKey \|\| String\(c\.apiKey\)\.indexOf\('TON_'\) === 0\) return;/);
   assert.ok(app.indexOf('firebase/firebase-config.js') < app.indexOf('firebasejs/10.12.2'), 'config read before deciding');

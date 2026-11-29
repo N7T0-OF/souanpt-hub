@@ -74,3 +74,16 @@ Protocole reproductible : `git archive 92b296b | tar -x -C <dossier>`, puis `nod
 | Chaud, 3ᵉ visite : DOMContentLoaded | 47 | 35 |
 
 Lecture honnête : sur ce PC, avec un serveur local et une bonne connexion pour gstatic, **aucune différence mesurable** au démarrage (les écarts sont dans le bruit, n = 5). Le gain de la 3.31 est en octets (−148 584 o transférés en brotli) ; il ne compte que sur un réseau lent. Ordre de grandeur **calculé, non mesuré** : à 1,6 Mbit/s (3G rapide) ≈ 0,74 s de téléchargement en moins, à 10 Mbit/s ≈ 0,12 s. Pour une vraie mesure réseau : Lighthouse ou DevTools (limitation réseau + appareil mobile), sur le site déployé.
+
+## 3.31.3 : Finances et Outils chargés à la demande
+
+`node bench/startup-weight.cjs 7988bf6` (3.31.2) puis `node bench/startup-weight.cjs`, Firebase désactivé :
+
+| | 3.31.2 | 3.31.3 |
+| --- | --- | --- |
+| Scripts bloquants | 40 | 38 |
+| Brut | 1 506 969 o | 1 414 209 o (−6,2 %) |
+| Transfert gzip | 456 637 o | 427 491 o (−6,4 %) |
+| Transfert brotli | 395 438 o | 369 437 o (−6,6 %) |
+
+Depuis 3.30.0 (2 000 429 o bruts, 543 376 o brotli, 44 scripts) : −29,3 % brut, −32,0 % transférés, 6 scripts de moins au démarrage. Les deux modules arrivent ensuite au calme (≈ 2,5 s après le chargement) ou dès l’ouverture de leur page.

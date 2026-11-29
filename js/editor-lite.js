@@ -101,12 +101,12 @@
           <div class="el-chips">${tags.map(t => `<button type="button" class="el-chip" data-tag="${esc(t)}">${esc(t)} <i>${count(t)}</i></button>`).join('') || '<p class="el-empty">Crée un tag pour classer tes projets.</p>'}</div>
           <form class="el-form el-inline" id="el-tag-form" autocomplete="off"><input class="prop-input" id="el-tag" maxlength="40" placeholder="Nouveau tag (ex. Motion)"><button type="submit" class="btn btn-accent">Créer</button></form>
           <p class="el-hint">Touche un tag pour y ranger des projets et choisir où il s’affiche.</p>`)}
-        ${sec('audio', '🎵', 'Musique & son', 'Musique : ' + esc(file(c.backgroundMusic)), `
+        ${sec('audio', '🎵', 'Musique & son', (c.backgroundMusic || c.clickSound) ? (c.backgroundMusic ? 'Musique : ' + esc(file(c.backgroundMusic)) : 'Sans musique') + (c.clickSound ? ' · son de clic' : '') : 'Aucun son — pas d’icône sur le site', `
           <label class="el-l">Musique de fond</label><input class="prop-input" id="el-music" type="url" placeholder="https://…/musique.mp3" value="${esc(c.backgroundMusic || '')}">
           <input type="file" id="el-music-file" accept="audio/*" data-max="15" data-label="Dépose ta musique ou touche pour choisir">
           <label class="el-l">Son de clic (facultatif)</label><input class="prop-input" id="el-click" type="url" placeholder="https://…/clic.mp3" value="${esc(c.clickSound || '')}">
           <input type="file" id="el-click-file" accept="audio/*" data-max="15" data-label="Dépose un son de clic ou touche pour choisir">
-          <div class="el-two"><button type="button" class="btn btn-accent" data-el="audio">Enregistrer</button><button type="button" class="btn btn-ghost" data-el="audio-off">Retirer la musique</button></div>`)}
+          <div class="el-two"><button type="button" class="btn btn-accent" data-el="audio">Enregistrer</button><button type="button" class="btn btn-ghost" data-el="audio-off">Retirer tout le son</button></div>`)}
         ${sec('profile', '✳', 'Profil', esc(c.siteName || 'Nom du site'), `
           <label class="el-l">Nom du site</label><input class="prop-input" id="el-name" maxlength="60" value="${esc(c.siteName || '')}">
           <label class="el-l">Bio</label><textarea class="prop-input" id="el-bio" rows="3" maxlength="400">${esc(c.bio || '')}</textarea>
@@ -182,7 +182,7 @@
         if (!okUrl(m) || !okUrl(k)) return toast('Utilise une adresse HTTPS valide', '#c0392b', 2500);
         setCfg('backgroundMusic', m); setCfg('clickSound', k); queue(); this.render(); toast('Son du site enregistré ✓', 'var(--green)', 1800);
       };
-      root.querySelector('[data-el="audio-off"]').onclick = () => { setCfg('backgroundMusic', ''); queue(); this.render(); toast('Musique retirée', '#666', 1500); };
+      root.querySelector('[data-el="audio-off"]').onclick = () => { setCfg('backgroundMusic', ''); setCfg('clickSound', ''); queue(); this.render(); toast('Son retiré : plus d’icône sur le site', '#666', 1800); };
       // Profil
       root.querySelector('[data-el="profile"]').onclick = () => {
         const email = $('#el-email').value.trim();

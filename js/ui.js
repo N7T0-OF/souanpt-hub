@@ -829,9 +829,9 @@ function showPage(id) {
   const navBtn=document.querySelector(`.ni[data-page="${id}"]`); if(navBtn)navBtn.classList.add('active');
   const titles={overview:"Vue d'ensemble",analytics:'Analytics',portfolio:'Portfolio',links:'Profil Links',editor:'Éditeur de site',cp:'Clients & Projets',devis:'Demandes & Devis',clients:'Clients',facturation:'Facturation',avis:'Avis',portals:'Portails Clients',media:'Médias',storage:'Stockage',tools:'Outils',jobs:'Emploi',finances:'Finances',behance:'Behance Sync',github:'GitHub & Déploiement',settings:'Paramètres'};
   const t=document.getElementById('topbar-title'); if(t)t.textContent=titles[id]||id;
-  if (id === 'tools') window.Toolbox && Toolbox.render();
+  if (id === 'tools') (window.HubLazy ? HubLazy.need('toolbox') : Promise.resolve()).then(() => window.Toolbox && Toolbox.render()).catch(() => showToast('Outils indisponibles (réseau)', '#c0392b', 3000));
   if (id === 'jobs') (window.HubLazy ? HubLazy.need('jobs') : Promise.resolve()).then(() => window.HubJobs && HubJobs.render()).catch(() => showToast('Emploi indisponible (réseau)', '#c0392b', 3000));
-  if (id === 'finances') window.HubFinance && HubFinance.render();
+  if (id === 'finances') (window.HubLazy ? HubLazy.need('finance') : Promise.resolve()).then(() => window.HubFinance && HubFinance.render()).catch(() => showToast('Finances indisponibles (réseau)', '#c0392b', 3000));
   document.querySelector('.scroll-area')?.scrollTo({top:0});
   if(id==='github') setTimeout(()=>GHPage.init(),50);
   if(id==='editor') { edResetPanels(); edLoad(); if (window.EdLite) EdLite.sync(); setTimeout(edRefreshPreview,100); }

@@ -671,6 +671,12 @@
       return n.toLocaleString('fr-FR') + ' ' + (cur || '€');
     },
     _date(ts) { return ts ? new Date(ts).toLocaleDateString('fr-FR') : '—'; },
+    /** 3.31.3 : Finances arrive à la demande — emplacement réservé, rempli dès que le module est là. */
+    _finLater(w) {
+      const tok = String(w.token || '');
+      HubLazy.need('finance').then(() => { const el = [...document.querySelectorAll('.cw-fin-later')].find(x => x.dataset.ws === tok); if (el && window.HubFinance) el.outerHTML = HubFinance.section(w); }).catch(() => {});
+      return `<div class="cw-fin-later" data-ws="${esc(tok)}" style="color:var(--muted2);font-size:11px">Chargement…</div>`;
+    },
     _sec(title, icon, body, action) {
       return `<section class="cw-sec">
         <div class="cw-sec-h"><span>${icon} ${title}</span>${action || ''}</div>
@@ -765,7 +771,7 @@
         ${this._sec('Devis', '📄', est, `<button class="cw-sec-a" onclick="ClientWorkspace.go('devis')">Ouvrir</button>`)}
         ${this._sec('Mission / Portail', '🚀', portal, `<button class="cw-sec-a" onclick="ClientWorkspace.editPortal('${esc(d.portal ? d.portal.id : '')}')">${d.portal ? 'Modifier' : 'Créer'}</button>`)}
         ${this._sec('Facturation', '💶', inv + cand, this._billActions(w.token, d))}
-        ${window.HubFinance ? this._sec('Finances du projet', '📊', HubFinance.section(w), '') : ''}
+        ${window.HubFinance ? this._sec('Finances du projet', '📊', HubFinance.section(w), '') : window.HubLazy ? this._sec('Finances du projet', '📊', this._finLater(w), '') : ''}
         ${window.MissionPay ? this._sec('Temps & rémunération', '⏱', MissionPay.section(w, d), '') : ''}
         ${this._sec('Livraison', '✅', deliv, `<button class="cw-sec-a" onclick="ClientWorkspace.go('portals')">Portail</button>`)}
 

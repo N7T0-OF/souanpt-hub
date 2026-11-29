@@ -207,7 +207,8 @@
       p.querySelectorAll('[data-src],#jb-remote').forEach(i => i.onchange = () => { const st = load(); st.sources = [...p.querySelectorAll('[data-src]:checked')].map(x => x.dataset.src); st.remoteOnly = p.querySelector('#jb-remote').checked; save(st); if (this._results) document.getElementById('jb-res').innerHTML = this._list(this._results, st), this._bindList(); });
       p.querySelectorAll('[data-oss-open]').forEach(b => b.onclick = () => { const o = OSS.find(x => x.id === b.dataset.ossOpen); if (o) window.open(o.url, '_blank', 'noopener,noreferrer'); });
       p.querySelectorAll('[data-oss-add]').forEach(b => b.onclick = () => {
-        const o = OSS.find(x => x.id === b.dataset.ossAdd); if (!o || !window.Toolbox) return;
+        const o = OSS.find(x => x.id === b.dataset.ossAdd); if (!o) return;
+        if (!window.Toolbox) { if (window.HubLazy) HubLazy.need('toolbox').then(() => b.click()).catch(() => toast('Outils indisponibles (réseau)', '#c0392b', 2500)); return; }
         const L = Toolbox.links, folder = L.addFolder('Emploi'), it = L.add({ name: o.name, url: o.url, icon: o.icon, desc: o.desc, cat: 'Emploi', folder });
         toast(it ? '« ' + o.name + ' » ajouté dans Outils › Emploi ✓' : 'Ajout impossible', it ? 'var(--green)' : '#c0392b', 2200);
       });

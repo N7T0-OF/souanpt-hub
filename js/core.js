@@ -2237,23 +2237,29 @@ ${heroHref
   : `<div class="ctas">${secLive('projects')?'<a href="#projects" class="bp">Voir les projets</a>':''}${cfg.email?`<a href="mailto:${esc(cfg.email)}" class="bg">Me contacter</a>`:''}</div>`}</${heroHref ? 'a' : 'div'}>`}
 ${bodySections}
 <footer>© ${new Date().getFullYear()} ${esc(cfg.siteName)} · <span style="color:var(--a)">●</span> souanpt.hub</footer>`}
-<div class="dock">${musicUrl || clickSoundUrl ? '<button type="button" class="site-sound" id="site-sound" aria-label="Activer le son" aria-pressed="false" title="Son désactivé — cliquer pour activer">🔇</button>' : ''}<a class="made" href="${HUB_HOME_URL}" target="_blank" rel="noopener" title="Créé avec Souanpt HUB — clique pour découvrir" aria-label="Made by Souanpt HUB"><span class="mic">✳</span>Made by <b>Souanpt&nbsp;HUB</b></a></div>
+<div class="dock">${musicUrl || clickSoundUrl ? '<button type="button" class="site-sound" id="site-sound" hidden aria-label="Activer le son" aria-pressed="false" title="Son désactivé — cliquer pour activer">🔇</button>' : ''}<a class="made" href="${HUB_HOME_URL}" target="_blank" rel="noopener" title="Créé avec Souanpt HUB — clique pour découvrir" aria-label="Made by Souanpt HUB"><span class="mic">✳</span>Made by <b>Souanpt&nbsp;HUB</b></a></div>
 <script>
 ${musicUrl || clickSoundUrl ? `(function(){
   var musicUrl=${JSON.stringify(musicUrl)},clickUrl=${JSON.stringify(clickSoundUrl)};
-  var button=document.getElementById('site-sound'),enabled=false,music=null,clickSound=null,fadeId=0,lastClickAt=0;
+  var button=document.getElementById('site-sound'),enabled=false,music=null,clickSound=null,fadeId=0,lastClickAt=0,probed=false,ok={music:false,click:false};
   var connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
   function goodConnection(){return !(connection&&(connection.saveData||/^(slow-2g|2g|3g)$/.test(connection.effectiveType||'')));}
+  // L'icône n'existe que s'il y a un son lisible : fichier introuvable, format refusé,
+  // connexion lente ou économie de données → pas d'icône (rien à activer).
+  function sync(){var show=(ok.music||ok.click)&&goodConnection();button.hidden=!show;if(!show&&enabled){enabled=false;if(music)fade(0,function(){music.pause();});label();}}
+  function probe(){if(probed||!goodConnection())return;probed=true;
+    if(musicUrl){music=new Audio();music.loop=true;music.preload='metadata';music.volume=0;music.addEventListener('loadedmetadata',function(){ok.music=true;sync();},{once:true});music.addEventListener('error',function(){ok.music=false;sync();});music.src=musicUrl;}
+    if(clickUrl){clickSound=new Audio();clickSound.preload='metadata';clickSound.volume=.2;clickSound.addEventListener('loadedmetadata',function(){ok.click=true;sync();},{once:true});clickSound.addEventListener('error',function(){ok.click=false;sync();});clickSound.src=clickUrl;}}
   function label(){button.textContent=enabled?'🔊':'🔇';button.setAttribute('aria-pressed',enabled?'true':'false');button.setAttribute('aria-label',enabled?'Désactiver le son':'Activer le son');button.title=enabled?'Son activé — cliquer pour désactiver':'Son désactivé — cliquer pour activer';}
   function fade(to,done){if(!music){if(done)done();return;}cancelAnimationFrame(fadeId);var from=music.volume,start=performance.now();function frame(now){var p=Math.min(1,(now-start)/650);music.volume=Math.max(0,Math.min(1,from+(to-from)*p));if(p<1)fadeId=requestAnimationFrame(frame);else if(done)done();}fadeId=requestAnimationFrame(frame);}
-  button.addEventListener('click',function(){if(enabled){enabled=false;fade(0,function(){music&&music.pause();});label();return;}if(!goodConnection()){button.title='Son indisponible sur connexion lente ou en économie de données';button.setAttribute('aria-label',button.title);return;}enabled=true;label();if(musicUrl){if(!music){music=new Audio(musicUrl);music.loop=true;music.preload='none';music.volume=0;}music.play().then(function(){fade(.45);}).catch(function(){enabled=false;label();button.title='Lecture bloquée par le navigateur';});}});
+  button.addEventListener('click',function(){if(enabled){enabled=false;fade(0,function(){music&&music.pause();});label();return;}if(button.hidden)return;enabled=true;label();if(ok.music&&music){music.play().then(function(){fade(.45);}).catch(function(){if(!ok.click){enabled=false;label();button.title='Lecture bloquée par le navigateur';}});}});
   document.addEventListener('click',function(e){
-    if(!enabled||!clickUrl||e.target===button||button.contains(e.target)||!goodConnection()||(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]')))return;
+    if(!enabled||!ok.click||!clickSound||e.target===button||button.contains(e.target)||(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]')))return;
     var now=performance.now();if(now-lastClickAt<180)return;lastClickAt=now;
-    if(!clickSound){clickSound=new Audio(clickUrl);clickSound.preload='none';clickSound.volume=.2;}
     clickSound.pause();clickSound.currentTime=0;clickSound.play().catch(function(){});
   });
-  if(connection&&connection.addEventListener)connection.addEventListener('change',function(){if(enabled&&!goodConnection()){enabled=false;if(music)fade(0,function(){music.pause();});label();}});
+  if(connection&&connection.addEventListener)connection.addEventListener('change',function(){probe();sync();});
+  probe();
   addEventListener('pagehide',function(){if(music)music.pause();});
 })();` : ''}
 ${cfg.smoothWheel ? `(function(){

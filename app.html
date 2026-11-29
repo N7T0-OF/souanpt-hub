@@ -2668,7 +2668,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
             <div class="setting-group">
               <div class="setting-group-title">📱 Sankai Life</div>
               <div class="hintbox" style="margin-bottom:12px">Ton application Android de productivité gamifiée, hors ligne. Elle reste un projet à part : le hub ne modifie ni son code ni ses données, il sert de passerelle.</div>
-              <button class="btn btn-accent" style="font-size:10px;margin-bottom:12px" onclick="showPage('finances');HubFinance._tab='projects';HubFinance._open='sankai';HubFinance.render()">📂 Ouvrir la fiche projet (feuille de route, versions, finances)</button>
+              <button class="btn btn-accent" style="font-size:10px;margin-bottom:12px" onclick="BizNav.open('finances','projects','sankai')">📂 Ouvrir la fiche projet (feuille de route, versions, finances)</button>
               <div id="sankai-panel"><div class="an-empty-mini">—</div></div>
             </div>
           </div>
@@ -2852,12 +2852,11 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 <script src="js/mobile-nav.js"></script>
 <script src="js/system.js"></script>
 <script src="js/vendor/qrcode.min.js"></script>
-<script src="js/toolbox.js"></script>
+<!-- 3.31.3 : js/toolbox.js et js/finance.js sont chargés à la demande (js/lazy.js) -->
 <script src="js/hub-drop.js"></script>
 <script src="js/behance-quick.js"></script>
 <script src="js/lazy.js"></script>
 <script src="js/mission-pay.js"></script>
-<script src="js/finance.js"></script>
 <script src="js/shortcuts.js"></script>
 <script src="js/business-nav.js"></script>
 <script src="js/mobile-tabbar.js"></script>

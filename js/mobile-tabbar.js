@@ -4,7 +4,8 @@
    bas, coins arrondis, fond givré (façon iOS / One UI), une icône par
    section : Accueil · Contenu · Business · Rechercher · Réglages.
    Une section qui contient plusieurs pages affiche ses onglets en haut
-   (Éditeur · Stockage · Outils ; Clients & Projets · Facturation · Avis).
+   (Éditeur · Fichiers & outils ; Clients & Projets · Finances · Emploi · Avis).
+   Les espaces fusionnés (js/business-nav.js) ajoutent leurs propres onglets.
    Toucher la section active revient à sa première page, en haut.
    La barre se cache quand le clavier est ouvert (sinon elle masque le champ).
    Au-delà de 820 px rien ne change (barre latérale, ou rail d'icônes sur
@@ -17,9 +18,9 @@
   const GROUPS = [
     { id: 'home', label: 'Accueil', icon: I('<path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19z"/>'), pages: ['overview'] },
     { id: 'content', label: 'Contenu', icon: I('<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>'), pages: ['editor', 'storage', 'tools'],
-      tabs: [['editor', 'Éditeur'], ['storage', 'Stockage'], ['tools', 'Outils']] },
+      tabs: [['editor', 'Éditeur'], ['storage', 'Fichiers & outils']] },
     { id: 'business', label: 'Business', icon: I('<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/>'), pages: ['cp', 'devis', 'portals', 'facturation', 'finances', 'avis', 'jobs'],
-      tabs: [['cp', 'Clients & Projets'], ['facturation', 'Facturation'], ['finances', 'Finances'], ['jobs', 'Emploi'], ['avis', 'Avis']], badges: ['cp-req-badge', 'devis-badge', 'fac-badge', 'avis-badge', 'jobs-badge'] },
+      tabs: [['cp', 'Clients & Projets'], ['finances', 'Finances'], ['jobs', 'Emploi'], ['avis', 'Avis']], badges: ['cp-req-badge', 'devis-badge', 'fac-badge', 'avis-badge', 'jobs-badge'] },
     { id: 'search', label: 'Rechercher', icon: I('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), action: () => window.HubSearch && HubSearch.open() },
     { id: 'system', label: 'Réglages', icon: I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'), pages: ['settings', 'github'] },
   ];
@@ -39,7 +40,12 @@
       if (area && !document.getElementById('grp-tabs')) {
         const strip = document.createElement('div'); strip.id = 'grp-tabs'; strip.setAttribute('role', 'tablist'); strip.hidden = true;
         area.insertBefore(strip, area.firstChild);
-        strip.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && typeof showPage === 'function') showPage(b.dataset.tab); });
+        strip.addEventListener('click', e => {
+          const b = e.target.closest('[data-tab]'); if (!b) return;
+          const grp = window.BizNav && BizNav.groupOf(b.dataset.tab);
+          if (grp && grp.lead === b.dataset.tab) BizNav.openGroup(grp.id);   // espace fusionné : dernier onglet vu
+          else if (typeof showPage === 'function') showPage(b.dataset.tab);
+        });
       }
       this.badges();
       GROUPS.forEach(g => (g.badges || []).forEach(id => {
@@ -66,7 +72,8 @@
       });
       const strip = document.getElementById('grp-tabs'); if (!strip) return;
       if (!g || !g.tabs) { strip.hidden = true; strip.innerHTML = ''; return; }
-      const activeTab = g.tabs.some(t => t[0] === page) ? page : (g.id === 'business' ? 'cp' : g.tabs[0][0]);   // devis / portails = onglets de Clients & Projets
+      const lead = window.BizNav ? BizNav.leadOf(page) : page;   // devis / portails → Clients & Projets ; facturation → Finances ; outils → Fichiers & outils
+      const activeTab = g.tabs.some(t => t[0] === lead) ? lead : g.tabs[0][0];
       strip.innerHTML = g.tabs.map(([p, label]) => `<button type="button" role="tab" data-tab="${p}" class="${p === activeTab ? 'on' : ''}" aria-selected="${p === activeTab}">${label}</button>`).join('');
       strip.hidden = false;
     },

@@ -18,13 +18,15 @@
   const arr = k => { const v = read(k, []); return Array.isArray(v) ? v : []; };
   const eur = n => (Number(n) || 0).toLocaleString('fr-FR') + ' €';
   const later = (fn, ms) => setTimeout(() => { try { fn(); } catch (e) { console.warn('[recherche]', e); } }, ms || 0);
+  // 3.31.3 : Outils est chargé à la demande — on attend le module avant d'ouvrir l'outil.
+  const tool = name => (window.HubLazy ? HubLazy.need('toolbox') : Promise.resolve()).then(() => later(() => window.Toolbox && Toolbox.go(name), 60)).catch(() => {});
   const page = p => { try { window.showPage && showPage(p); } catch (e) { console.warn(e); } };
 
   /* ── Ce que la palette sait ouvrir ── */
   const PAGES = [
-    ['overview', '🏠', 'Vue d\'ensemble'], ['editor', '✏️', 'Éditeur de site'], ['storage', '💾', 'Stockage'],
+    ['overview', '🏠', 'Vue d\'ensemble'], ['editor', '✏️', 'Éditeur de site'], ['storage', '💾', 'Fichiers & outils › Stockage'],
     ['cp', '🗂️', 'Clients & Projets'], ['devis', '📥', 'Clients & Projets › Demandes & Devis'], ['portals', '🔗', 'Clients & Projets › Portails'],
-    ['facturation', '💶', 'Facturation'], ['avis', '⭐', 'Avis'], ['settings', '⚙️', 'Paramètres'], ['tools', '🧰', 'Outils (image, palette, contraste, QR)'], ['jobs', '💼', 'Emploi (offres, candidatures)'], ['finances', '📊', 'Finances (revenus, dépenses, rentabilité)'],
+    ['facturation', '💶', 'Finances › Factures & dépenses (facturation)'], ['avis', '⭐', 'Avis'], ['settings', '⚙️', 'Paramètres'], ['tools', '🧰', 'Fichiers & outils › Outils (image, palette, contraste, QR)'], ['jobs', '💼', 'Emploi (offres, candidatures)'], ['finances', '📊', 'Finances (revenus, dépenses, rentabilité)'],
   ];
   const ACTIONS = [
     { ic: '👤', t: 'Nouveau client', k: 'creer ajouter client fiche', run: () => window.openClientForm && openClientForm() },
@@ -41,9 +43,9 @@
     { ic: '🔎', t: 'Référencement (SEO)', k: 'seo google referencement partage', run: () => { page('editor'); later(() => window.edWinSEO && edWinSEO(), 500); } },
     { ic: '👻', t: 'Relier haunt.gg', k: 'haunt profil liens folio', run: () => { page('editor'); later(() => window.edWinHaunt && edWinHaunt(), 500); } },
     { ic: '🎨', t: 'Thème du site', k: 'theme couleur style design accent', run: () => { page('editor'); later(() => window.edWinTheme && edWinTheme(), 500); } },
-    { ic: '🗜', t: 'Compresser une image', k: 'image compresser redimensionner convertir webp jpg exif filigrane', run: () => { page('tools'); later(() => window.Toolbox && Toolbox.go('image'), 120); } },
-    { ic: '🎨', t: 'Palette de couleurs d\'une image', k: 'palette couleur extraire logo accent', run: () => { page('tools'); later(() => window.Toolbox && Toolbox.go('palette'), 120); } },
-    { ic: '◐', t: 'Vérifier un contraste', k: 'contraste lisibilite wcag accessibilite', run: () => { page('tools'); later(() => window.Toolbox && Toolbox.go('contrast'), 120); } },
+    { ic: '🗜', t: 'Compresser une image', k: 'image compresser redimensionner convertir webp jpg exif filigrane', run: () => { page('tools'); tool('image'); } },
+    { ic: '🎨', t: 'Palette de couleurs d\'une image', k: 'palette couleur extraire logo accent', run: () => { page('tools'); tool('palette'); } },
+    { ic: '◐', t: 'Vérifier un contraste', k: 'contraste lisibilite wcag accessibilite', run: () => { page('tools'); tool('contrast'); } },
     { ic: '⌨', t: 'Raccourcis clavier', k: 'raccourcis clavier aide touches', run: () => window.Shortcuts && Shortcuts.help() },
     { ic: '⬇', t: 'Exporter les prestations (CSV)', k: 'export csv excel comptable', run: () => window.exportInvoicesCSV && exportInvoicesCSV() },
   ];

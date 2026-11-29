@@ -30,9 +30,10 @@ test('Pages config binds HUB_PAIR and is written at the repo root (with function
 
 test('Business merged: one « Clients & Projets » entry with Projets / Demandes & Devis / Portails tabs', () => {
   const src = fs.readFileSync(new URL('../js/business-nav.js', import.meta.url), 'utf8');
-  assert.match(src, /\['cp', '🗂', 'Projets'\], \['devis', '📥', 'Demandes & Devis'\], \['portals', '🔗', 'Portails'\]/);
-  assert.match(src, /\['devis', 'portals'\]\.forEach\(id => \{ const n = document\.querySelector\(`\.sidebar \.ni\[data-page="\$\{id\}"\]`\); if \(n\) \{ n\.hidden = true;/, 'merged entries leave the sidebar');
-  assert.match(src, /new MutationObserver\(sync\)\.observe\(src/, 'new requests stay visible on the sidebar entry');
+  assert.match(src, /tabs: \[\{ page: 'cp', icon: '🗂', label: 'Projets' \}, \{ page: 'devis', icon: '📥', label: 'Demandes & Devis', badge: 'devis-badge' \}, \{ page: 'portals', icon: '🔗', label: 'Portails', badge: 'portals-badge' \}\]/);
+  assert.match(src, /g\.tabs\.forEach\(t => \{ if \(t\.page === g\.lead\) return; const n = navOf\(t\.page\); if \(n\) \{ n\.hidden = true;/, 'merged entries leave the sidebar');
+  assert.match(src, /mirror: \{ from: 'devis-badge', id: 'cp-req-badge'/);
+  assert.match(src, /new MutationObserver\(copy\)\.observe\(src/, 'new requests stay visible on the sidebar entry');
   const app = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
   assert.match(app, /\.ni\[hidden\]\{display:none!important\}/, 'hidden entries really disappear (.ni sets display)');
   assert.match(app, /<script src="js\/business-nav\.js"><\/script>/);

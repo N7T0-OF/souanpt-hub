@@ -17,3 +17,17 @@ Le dashboard statique et les portfolios publiés ont des cycles de déploiement 
 - **Temps** (`js/mission-pay.js`) : chrono et tarif par projet.
 - **Sankai Life** : fiche projet propre + passerelle en lecture seule (GitHub), application Android indépendante.
 - **Démarrage** : le SDK Firebase n’est inséré que si `FIREBASE_CONFIG` est active ; les modules d’une seule page passent par `HubLazy.need()`.
+
+## Espaces fusionnés (3.31.3)
+
+`js/business-nav.js` (`BizNav`) réunit plusieurs pages sous une seule entrée de la barre latérale, avec une barre d’onglets au-dessus de la page affichée :
+
+| Espace | Entrée | Onglets (pages) |
+| --- | --- | --- |
+| Clients & Projets (3.27) | `cp` | Projets (`cp`) · Demandes & Devis (`devis`) · Portails (`portals`) |
+| Finances (3.31.3) | `finances` | Factures & dépenses (`facturation`) · Vue d’ensemble · Projets & produits · Revenus & import (vues de `finances`) |
+| Fichiers & outils (3.31.3) | `storage` | Stockage (`storage`) · Outils (`tools`) |
+
+Les pages gardent leurs identifiants : `showPage(id)`, raccourcis (G puis …), recherche, notifications et liens existants continuent de marcher. Les pastilles sont déplacées dans les onglets ; l’entrée de l’espace reprend celle qui demande une action (demandes à traiter, factures à suivre). L’entrée rouvre le dernier onglet vu. La page Finances n’affiche plus ses propres onglets quand l’espace les fournit. La barre mobile (`js/mobile-tabbar.js`) n’a plus qu’un onglet par espace et s’appuie sur `BizNav.leadOf`.
+
+Chargement à la demande (`js/lazy.js`) : `jobs`, `clientImport`, `devicePair`, et depuis 3.31.3 `finance` et `toolbox`. Finances et Outils sont aussi préchargés au calme quelques secondes après le démarrage ; chaque point d’entrée attend le module (`BizNav.open`, `showPage`, dossier client, formulaire de dépense, recherche, Emploi).

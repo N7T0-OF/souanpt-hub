@@ -286,11 +286,14 @@
     render() {
       const root = document.getElementById('finances-root'); if (!root) return;
       const tabs = [['overview', '📊', 'Vue d’ensemble'], ['projects', '📁', 'Projets & produits'], ['incomes', '💶', 'Revenus & import']];
-      root.innerHTML = `<div class="tb-tabs" role="tablist">${tabs.map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${this._tab === k}" class="${this._tab === k ? 'on' : ''}" data-tab="${k}">${i} ${l}</button>`).join('')}<span class="tb-safe">Privé : rien n’est publié</span></div><div class="gc tb-panel" id="fin-panel"></div>`;
+      // 3.31.3 : dans l'espace « Finances » fusionné, les vues sont des onglets de la barre commune (js/business-nav.js).
+      const merged = !!(window.BizNav && BizNav.is('finances'));
+      root.innerHTML = `<div class="tb-tabs" role="tablist">${merged ? '' : tabs.map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${this._tab === k}" class="${this._tab === k ? 'on' : ''}" data-tab="${k}">${i} ${l}</button>`).join('')}<span class="tb-safe">Privé : rien n’est publié</span></div><div class="gc tb-panel" id="fin-panel"></div>`;
       root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { this._tab = b.dataset.tab; this._open = null; this.render(); });
       if (this._tab === 'projects') this._open ? this.sheet(this._open) : this._projects();
       else if (this._tab === 'incomes') this._incomes();
       else this._overview();
+      try { if (window.BizNav && document.getElementById('page-finances')?.classList.contains('active')) BizNav.sync('finances'); } catch {}
     },
     _filters() {
       const f = this._f, years = new Set([new Date().getFullYear()]);

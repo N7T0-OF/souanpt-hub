@@ -27,7 +27,7 @@ GitHub  (optionnel)
 ## Déployer le hub — 2 modes
 
 **Mode A — Déploiement direct Cloudflare (manuel)**
-`deploy-cloudflare.ps1` téléverse une archive publique allowlistée vers Cloudflare Pages et contrôle `build-info.json` après publication. Ce script direct ne déploie pas le Worker Analytics.
+`deploy-cloudflare.ps1` reproduit `deploy-cloudflare.yml` depuis le poste : il refuse un commit qui n’est pas celui de `origin/main`, prépare l’archive publique allowlistée, écrit la configuration Pages (liaison KV) à la racine, publie en production (`--branch=main --commit-hash`) depuis la racine pour inclure `functions/`, puis contrôle `build-info.json`. Ce script direct ne déploie pas le Worker Analytics.
 Prérequis une seule fois : installer Node.js LTS (nodejs.org) + autoriser l'outil au
 premier lancement. Le projet Pages existant peut rester connecté à Git : désactive
 les déploiements automatiques de `main` dans **Branch control** avant tout

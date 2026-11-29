@@ -61,8 +61,9 @@ test('the Outils page is reachable from the sidebar, the search and G then T', (
   const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
   assert.match(app, /data-page="tools" onclick="showPage\('tools'\)"/);
   assert.match(app, /<div class="page" id="page-tools">/);
-  for (const s of ['toolbox', 'shortcuts']) assert.match(app, new RegExp(`<script src="js/${s}\\.js"></script>`));
-  assert.match(readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), /if \(id === 'tools'\) window\.Toolbox && Toolbox\.render\(\);/);
+  assert.match(app, /<script src="js\/shortcuts\.js"><\/script>/);
+  assert.match(readFileSync(new URL('../js/lazy.js', import.meta.url), 'utf8'), /toolbox: 'js\/toolbox\.js'/, 'Outils loaded on demand (3.31.3)');
+  assert.match(readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), /if \(id === 'tools'\) \(window\.HubLazy \? HubLazy\.need\('toolbox'\) : Promise\.resolve\(\)\)\.then\(\(\) => window\.Toolbox && Toolbox\.render\(\)\)/);
   assert.match(readFileSync(new URL('../js/command-palette.js', import.meta.url), 'utf8'), /\['tools', '🧰'/);
 });
 

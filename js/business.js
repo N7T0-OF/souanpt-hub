@@ -329,6 +329,8 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
 
     openExpense(opts) {
       opts = opts || {};
+      // Les projets viennent de Finances (chargé à la demande) : on l'attend une fois.
+      if (!window.HubFinance && window.HubLazy && !opts._waited) return HubLazy.need('finance').then(() => this.openExpense({ ...opts, _waited: true }), () => this.openExpense({ ...opts, _waited: true }));
       document.getElementById('biz-modal')?.remove();
       const projOpts = window.HubFinance ? HubFinance.projects() : [];
       const box = document.createElement('div'); box.id = 'biz-modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');

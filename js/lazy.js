@@ -4,10 +4,13 @@
      HubLazy.need('jobs') → Promise (une seule requête, même appelée 10 fois)
    Emploi est chargé en tâche de fond (moment calme) seulement s'il y a des
    candidatures suivies, pour que la pastille « à relancer » reste à jour.
+   3.31.3 : Finances (59 Ko) et Outils (44 Ko) quittent aussi le démarrage ; ils
+   arrivent à l'ouverture de leur page, sinon en tâche de fond quelques secondes
+   après le chargement (dossier client, dépense, recherche les trouvent prêts).
 ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  const MAP = { jobs: 'js/jobs.js', clientImport: 'js/client-import.js', devicePair: 'js/device-pair.js' };
+  const MAP = { jobs: 'js/jobs.js', clientImport: 'js/client-import.js', devicePair: 'js/device-pair.js', finance: 'js/finance.js', toolbox: 'js/toolbox.js' };
   const pending = {};
   const Lazy = {
     MAP,
@@ -37,6 +40,8 @@
   window.openDevicePair = openWith('devicePair', () => window.DevicePair && DevicePair.openPC());
   // Téléphone arrivé par le QR code (#pair=…) : le module est nécessaire tout de suite.
   try { if (/^#pair=/.test(location.hash)) Lazy.need('devicePair').catch(() => {}); } catch {}
+  // Finances et Outils : préchargés au calme, après le premier affichage.
+  setTimeout(() => Lazy.idle(() => { Lazy.need('finance').catch(() => {}); Lazy.need('toolbox').catch(() => {}); }, 6000), 2500);
   // Relances d'emploi : seulement si des candidatures existent.
   try {
     const j = JSON.parse(localStorage.getItem('hub_jobs') || '{}');
