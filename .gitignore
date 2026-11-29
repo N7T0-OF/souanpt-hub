@@ -39,3 +39,5 @@ generated-previews/
 *.orig
 .DS_Store
 Thumbs.db
+/bench/rust/target/
+/bench/rust/Cargo.lock

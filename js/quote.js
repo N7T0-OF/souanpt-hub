@@ -1336,6 +1336,9 @@ const NOTIFY_EVENTS = [
    À chaque release : prépendre une ligne ici (et rien d'autre).
 ══════════════════════════════════════════════════════════════════════════ */
 const HUB_VERSIONS = [
+  ['3.31.2', "Sécurité : un token GitHub collé n’est plus jamais gardé dans le navigateur (il est confié au relais, et une ancienne session est migrée au démarrage) ; aucune sauvegarde vers un dépôt devenu public. Finances : « reste à encaisser » aujourd’hui et en fin de période séparés, mêmes montants partout. Restauration sur un autre appareil vérifiée."],
+  ['3.31.1', "Site : le bouton son ne recouvre plus le badge, et le son de clic joue à chaque clic. Notifications datées (jour et heure), regroupées par jour. Règlement impossible à enregistrer deux fois. Démarrage encore allégé."],
+  ['3.31.0', "Page Finances : ce que chaque projet rapporte et coûte (encaissé, en attente, estimé séparés), filtres, graphique, export CSV/PDF, import CSV (AdMob, Ko-fi…). Règlements partiels sur les factures, dépenses par projet, fiche Sankai Life, missions freelance transformées en projets clients. Démarrage plus léger."],
   ['3.30.0', "Page Emploi : offres de 4 sites classées selon ton profil, candidature préparée (projets proches, portfolio filtré, message FR/EN), suivi et relances. Factures avec lien et QR de paiement, temps et taux réel par mission, passerelle Sankai Life."],
   ['3.29.2', "Ajout rapide Behance réparé : colle les liens de tes projets, leurs noms viennent de l’oEmbed officiel (Behance a supprimé le flux des profils). Tags : un tag « barre de filtres » ne s’affiche plus sur les pages projet, et la fenêtre Tags indique quand le site en ligne sera à jour."],
   ['3.29.1', "La couleur d’accent du thème colore tout le tableau de bord (et reste lisible). Sur téléphone, le site n’affiche plus la barre de défilement classique quand la barre lumineuse est activée."],
@@ -1528,18 +1531,46 @@ const Notify = {
     p.style.display = open ? 'none' : 'block';
     if (!open) { this.loadInbox().then(() => this.renderInbox()); this.renderInbox(); }
   },
+  /** Instant d'une notification en millisecondes (nombre, chaîne ISO ou horodatage Firestore). */
+  _ms(ts) {
+    if (ts && typeof ts.toMillis === 'function') return ts.toMillis();
+    if (ts && typeof ts === 'object' && ts.seconds != null) return Number(ts.seconds) * 1000;
+    const n = typeof ts === 'string' && !/^\d+$/.test(ts) ? Date.parse(ts) : Number(ts);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  },
+  /** Date complète + heure (3.31.1), avec le relatif quand c'est récent : « il y a 3 h · 28 nov. 2026, 14:32 ». */
+  _stamp(ts) {
+    const t = this._ms(ts); if (!t) return 'date inconnue';
+    const abs = new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const s = (Date.now() - t) / 1000;
+    return s >= 0 && s < 86400 ? QuoteUI._when(t) + ' · ' + abs : abs;
+  },
+  /** En-tête de groupe : Aujourd'hui, Hier, sinon la date du jour. */
+  _day(ts) {
+    const t = this._ms(ts); if (!t) return 'Date inconnue';
+    const d = new Date(t), today = new Date(); today.setHours(0, 0, 0, 0);
+    const day = new Date(d); day.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - day) / 86400000);
+    if (diff === 0) return 'Aujourd’hui';
+    if (diff === 1) return 'Hier';
+    const txt = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+  },
   renderInbox() {
     const box = document.getElementById('nt-list'); if (!box) return;
     const f = this._filter;
     const list = this._inbox.filter(n =>
       f === 'all' ? true : f === 'unread' ? !n.readAt : (n.category || 'requests') === f);
-    const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    box.innerHTML = list.length ? list.map(n => `
+    const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    let lastDay = '';
+    box.innerHTML = list.length ? list.slice().sort((a, b) => this._ms(b.createdAt) - this._ms(a.createdAt)).map(n => {
+      const day = this._day(n.createdAt), head = day !== lastDay ? `<div class="nt-day">${esc(day)}</div>` : ''; lastDay = day;
+      return head + `
       <div class="nt-item${n.readAt ? '' : ' unread'}">
         <div style="flex:1;min-width:0">
           <div class="nt-t">${esc(n.title || n.event)}</div>
           <div class="nt-m">${esc(n.message || '')}</div>
-          <div class="nt-d">${QuoteUI._when(n.createdAt)}</div>
+          <time class="nt-d" datetime="${this._ms(n.createdAt) ? new Date(this._ms(n.createdAt)).toISOString() : ''}">${esc(this._stamp(n.createdAt))}</time>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
           ${['facturation', 'avis', 'devis', 'cp', 'jobs'].includes(n.page) ? `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}');Notify.toggleInbox();showPage('${n.page}')">Ouvrir</button>` : ''}
@@ -1549,7 +1580,7 @@ const Notify = {
           ${n.readAt ? '' : `<button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.markRead('${esc(n.id)}')" title="Marquer comme lu">✓</button>`}
           <button class="btn btn-ghost" style="font-size:9px;padding:3px 7px" onclick="Notify.archive('${esc(n.id)}')" title="Archiver">✕</button>
         </div>
-      </div>`).join('')
+      </div>`; }).join('')
       : '<div class="an-empty-mini" style="padding:14px">Aucune notification.</div>';
   },
   open(id, workspaceId) {

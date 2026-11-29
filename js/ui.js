@@ -216,10 +216,10 @@ async function ghStartConnect() {
   if (msg) { msg.style.color = 'var(--muted2)'; msg.textContent = 'Vérification du token…'; }
 
   try {
-    const user = await connectGitHub(val);
+    const { user } = await connectGitHubSafe(val);
 
     if (inp) inp.value = '•'.repeat(24);
-    if (msg) { msg.style.color = 'var(--green)'; msg.textContent = '✓ Connecté — dépôt ' + user.login.toLowerCase() + '-hub-data créé'; }
+    if (msg) { msg.style.color = 'var(--green)'; msg.textContent = '✓ Connecté — dépôt ' + user.login.toLowerCase() + '-hub-data créé · token gardé par le relais, pas dans ce navigateur'; }
 
     GHPage.showConnected(user);
     GHPage.loadRepo();
@@ -827,10 +827,11 @@ function showPage(id) {
   document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
   const page=document.getElementById('page-'+id); if(page)page.classList.add('active');
   const navBtn=document.querySelector(`.ni[data-page="${id}"]`); if(navBtn)navBtn.classList.add('active');
-  const titles={overview:"Vue d'ensemble",analytics:'Analytics',portfolio:'Portfolio',links:'Profil Links',editor:'Éditeur de site',cp:'Clients & Projets',devis:'Demandes & Devis',clients:'Clients',facturation:'Facturation',avis:'Avis',portals:'Portails Clients',media:'Médias',storage:'Stockage',tools:'Outils',jobs:'Emploi',behance:'Behance Sync',github:'GitHub & Déploiement',settings:'Paramètres'};
+  const titles={overview:"Vue d'ensemble",analytics:'Analytics',portfolio:'Portfolio',links:'Profil Links',editor:'Éditeur de site',cp:'Clients & Projets',devis:'Demandes & Devis',clients:'Clients',facturation:'Facturation',avis:'Avis',portals:'Portails Clients',media:'Médias',storage:'Stockage',tools:'Outils',jobs:'Emploi',finances:'Finances',behance:'Behance Sync',github:'GitHub & Déploiement',settings:'Paramètres'};
   const t=document.getElementById('topbar-title'); if(t)t.textContent=titles[id]||id;
   if (id === 'tools') window.Toolbox && Toolbox.render();
-  if (id === 'jobs') window.HubJobs && HubJobs.render();
+  if (id === 'jobs') (window.HubLazy ? HubLazy.need('jobs') : Promise.resolve()).then(() => window.HubJobs && HubJobs.render()).catch(() => showToast('Emploi indisponible (réseau)', '#c0392b', 3000));
+  if (id === 'finances') window.HubFinance && HubFinance.render();
   document.querySelector('.scroll-area')?.scrollTo({top:0});
   if(id==='github') setTimeout(()=>GHPage.init(),50);
   if(id==='editor') { edResetPanels(); edLoad(); if (window.EdLite) EdLite.sync(); setTimeout(edRefreshPreview,100); }

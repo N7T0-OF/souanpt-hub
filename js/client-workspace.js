@@ -323,8 +323,11 @@
         [req, estDoc] = await Promise.all([get('requests'), get('estimates')]);
       }
 
-      const paid = attached.filter(i => i.status === 'paid').reduce((s, i) => s + (Number(i.price) || 0), 0);
-      const due  = attached.filter(i => i.status !== 'paid').reduce((s, i) => s + (Number(i.price) || 0), 0);
+      // 3.31.2 : encaissé = règlements reçus (acomptes compris) ; une facture annulée n'est ni payée ni due.
+      const live = attached.filter(i => i.status !== 'cancelled' && !i.draft);
+      const got = i => window.Biz ? Biz.paidAmount(i) : (i.status === 'paid' ? Number(i.price) || 0 : 0);
+      const paid = Math.round(live.reduce((s, i) => s + got(i), 0) * 100) / 100;
+      const due  = Math.round(live.reduce((s, i) => s + Math.max(0, (Number(i.price) || 0) - got(i)), 0) * 100) / 100;
       const vias = [...attached.map(i => i.linkVia), portal && portal.linkVia].filter(Boolean);
       vias.push('token');
       return {
@@ -762,6 +765,7 @@
         ${this._sec('Devis', '📄', est, `<button class="cw-sec-a" onclick="ClientWorkspace.go('devis')">Ouvrir</button>`)}
         ${this._sec('Mission / Portail', '🚀', portal, `<button class="cw-sec-a" onclick="ClientWorkspace.editPortal('${esc(d.portal ? d.portal.id : '')}')">${d.portal ? 'Modifier' : 'Créer'}</button>`)}
         ${this._sec('Facturation', '💶', inv + cand, this._billActions(w.token, d))}
+        ${window.HubFinance ? this._sec('Finances du projet', '📊', HubFinance.section(w), '') : ''}
         ${window.MissionPay ? this._sec('Temps & rémunération', '⏱', MissionPay.section(w, d), '') : ''}
         ${this._sec('Livraison', '✅', deliv, `<button class="cw-sec-a" onclick="ClientWorkspace.go('portals')">Portail</button>`)}
 

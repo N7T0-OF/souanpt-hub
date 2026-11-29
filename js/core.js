@@ -137,6 +137,23 @@ const GH = {
     await new Promise(r => setTimeout(r, 2500));
   },
 
+  /** 3.31.2 — Le dépôt existe-t-il ET est-il privé ? Un dépôt de sauvegarde ou de fichiers
+      privés rendu public (à la main, ou créé ainsi) ne doit plus recevoir aucune donnée.
+      Vérifié une fois par session et par dépôt (une requête). */
+  _privOk: new Set(),
+  async ensurePrivate(token, owner, repo) {
+    const key = (owner + '/' + repo).toLowerCase();
+    if (this._privOk.has(key)) return true;
+    await this.ensureRepo(token, owner, repo, true);
+    const info = await this.api(token, `/repos/${owner}/${repo}`);
+    if (!info || info.private !== true) {
+      const e = new Error('Le dépôt ' + owner + '/' + repo + ' est public : aucune donnée privée n’y est envoyée. Repasse-le en privé sur GitHub (Settings → Danger Zone → Change visibility).');
+      e.code = 'PUBLIC_REPO'; throw e;
+    }
+    this._privOk.add(key);
+    return true;
+  },
+
   async putFile(token, owner, repo, path, content, sha, msg) {
     return this.api(token, `/repos/${owner}/${repo}/contents/${path}`, {
       method: 'PUT',
@@ -581,7 +598,7 @@ const HubFiles = {
     if (file.size > FILE_MAX_BYTES) throw new Error('Fichier trop lourd (max 25 Mo)');
 
     const { owner, repo, private: isPriv } = this._repo(visibility);
-    if (isPriv) await GH.ensureRepo(token, owner, repo, true);
+    if (isPriv) await GH.ensurePrivate(token, owner, repo);
 
     const id   = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const path = 'files/' + (opts.folder ? this._safe(opts.folder) + '/' : '') + id + '-' + name;
@@ -635,7 +652,7 @@ const HubFiles = {
     const b64 = String(cur.content || '').replace(/\n/g, '');
     const oldRepo = meta.repo, oldSha = cur.sha;
     const target = this._repo(visibility);
-    if (target.private) await GH.ensureRepo(token, target.owner, target.repo, true);
+    if (target.private) await GH.ensurePrivate(token, target.owner, target.repo);
     await GH.api(token, `/repos/${target.owner}/${target.repo}/contents/${meta.path}`, {
       method: 'PUT', body: JSON.stringify({ message: 'move: ' + meta.name, content: b64 }),
     });
@@ -814,14 +831,42 @@ async function afterGithubConnect(user) {
   return user;
 }
 
-async function connectGitHub(token) {
-  const t = token.trim();
+/**
+ * 3.31.2 — Connexion par token collé, SANS stockage dans le navigateur (choix du
+ * propriétaire, 29/11/2026). Le token est confié au relais (cookie HttpOnly,
+ * illisible par la page), puis on vérifie que le cookie revient réellement
+ * (certains navigateurs bloquent les cookies d'un autre site). Relais injoignable
+ * ou cookie bloqué → refus explicite : le token n'est gardé nulle part ici.
+ * L'ancien chemin « token dans localStorage » (connectGitHub) n'existe plus.
+ */
+async function connectGitHubSafe(token) {
+  const t = String(token || '').trim();
   if (!t) throw new Error('Token requis');
-  const user = await GH.getUser(t);
-  const dataRepo = user.login.toLowerCase() + REPO_DATA_SUFFIX;
-  await GH.ensureRepo(t, user.login, dataRepo, true);
-  Auth.set(t, { login: user.login, name: user.name, avatar_url: user.avatar_url });
-  return afterGithubConnect(user);
+  const relay = typeof GhSession !== 'undefined' ? GhSession : null;
+  if (relay) { try { await relay.probe(); } catch {} }
+  if (!relay || !relay.available || !relay.base) {
+    throw new Error('Relais GitHub injoignable : le token n’est jamais gardé dans ce navigateur. Réessaie dans un moment.');
+  }
+  let d;
+  try { d = await relay._post('import', { token: t }); }
+  catch (e) {
+    if (e && e.status === 401) throw new Error('Token invalide (401)');
+    if (e && e.status === 403) throw new Error('Scopes insuffisants (403)');
+    throw new Error('Le relais n’a pas pu vérifier ce token' + (e && e.message ? ' : ' + e.message : ''));
+  }
+  if (!d || !d.user || !d.user.login) throw new Error('Le relais a refusé ce token');
+  let st = null;
+  try {
+    const r = await fetch(relay.base + '/api/auth?op=status', { credentials: 'include', headers: { accept: 'application/json' }, cache: 'no-store' });
+    st = r.ok ? await r.json().catch(() => null) : null;
+  } catch {}
+  if (!st || !st.user || String(st.user.login).toLowerCase() !== String(d.user.login).toLowerCase()) {
+    try { await relay.logout(); } catch {}                       // cookie posé mais inutilisable : on le referme
+    let host = relay.base; try { host = new URL(relay.base).host; } catch {}
+    throw new Error('Ce navigateur bloque le cookie du relais (' + host + ') : le token n’est pas gardé ici. Autorise les cookies de ce site ou connecte-toi depuis un autre navigateur.');
+  }
+  const user = await connectGitHubRelay(d.user, relay.base);
+  return { user, mode: 'relay' };
 }
 
 /**
@@ -1051,7 +1096,7 @@ function statValues() {
     thumbs,                                       // couvertures sorties du navigateur (miniature + fichier)
     reviews:  getReviews().length,
     invoices: invoices.length,
-    revenue:  invoices.reduce((s, i) => s + (i && i.status === 'paid' ? Number(i.price) || 0 : 0), 0),
+    revenue:  invoices.reduce((s, i) => s + (!i ? 0 : window.Biz ? Biz.paidAmount(i) : (i.status === 'paid' ? Number(i.price) || 0 : 0)), 0),
   };
 }
 /** Formatage d'une source (le CA s'affiche en euros, le reste en nombre). */
@@ -1998,14 +2043,17 @@ h2{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:24px}
 .ci{text-align:center;padding:60px 32px;max-width:600px;margin:0 auto}
 footer{text-align:center;padding:24px;border-top:1px solid var(--b);font-size:10px;color:var(--m)}
 /* ── BADGE "Made by Souanpt HUB" (style Framer) ── */
-.made{position:fixed;bottom:16px;right:16px;z-index:200;display:flex;align-items:center;gap:7px;padding:7px 12px 7px 9px;border-radius:999px;background:rgba(10,10,10,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(0,0,0,.35);font-size:11px;font-weight:700;color:#f0ece4;text-decoration:none;transition:transform .2s,box-shadow .2s;font-family:'Syne',system-ui,sans-serif}
+/* 3.31.1 : badge et bouton son rangés côte à côte dans .dock (avant : deux éléments fixes positionnés au pixel, le son passait par-dessus le badge). */
+.dock{position:fixed;right:16px;bottom:16px;z-index:200;display:flex;align-items:center;gap:8px;pointer-events:none}.dock>*{pointer-events:auto}
+.made{display:flex;align-items:center;gap:7px;padding:7px 12px 7px 9px;border-radius:999px;background:rgba(10,10,10,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(0,0,0,.35);font-size:11px;font-weight:700;color:#f0ece4;text-decoration:none;transition:transform .2s,box-shadow .2s;font-family:'Syne',system-ui,sans-serif}
 .made:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.45)}
 .made .mic{width:18px;height:18px;border-radius:5px;background:var(--a);display:inline-flex;align-items:center;justify-content:center;color:var(--on-a);font-size:11px;flex-shrink:0}
 .made b{color:var(--a)}
-.site-sound{position:fixed;bottom:16px;right:190px;z-index:201;min-width:37px;height:37px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,10,10,.82);color:#f0ece4;cursor:pointer;font-size:16px;backdrop-filter:blur(14px)}
+.site-sound{flex-shrink:0;min-width:37px;height:37px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,10,10,.82);color:#f0ece4;cursor:pointer;font-size:16px;backdrop-filter:blur(14px)}
 .site-sound:hover{color:var(--a);border-color:var(--a)}
-@media(max-width:640px){.made{bottom:12px;right:12px;padding:6px 10px 6px 8px;font-size:10px}}
-@media(max-width:640px){.site-sound{bottom:12px;right:167px}}
+@media(max-width:640px){.dock{right:12px;bottom:12px}.made{padding:6px 10px 6px 8px;font-size:10px}}
+@media(max-width:420px){.made{font-size:0;gap:0;padding:6px}.made .mic{font-size:11px}}
+@media(max-width:640px){.site-sound{min-width:32px;height:32px;font-size:14px}}
 @keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fuo{from{opacity:0}to{opacity:1}}
 ${animLevel==='none'?'':`.pc{animation:${fx.tilt?'fuo':'fu'} ${revDur*.7}s ease both}${projects.slice(0,12).map((_,i)=>`.pc:nth-child(${i+1}){animation-delay:${i*.05}s}`).join('')}`}
@@ -2189,8 +2237,7 @@ ${heroHref
   : `<div class="ctas">${secLive('projects')?'<a href="#projects" class="bp">Voir les projets</a>':''}${cfg.email?`<a href="mailto:${esc(cfg.email)}" class="bg">Me contacter</a>`:''}</div>`}</${heroHref ? 'a' : 'div'}>`}
 ${bodySections}
 <footer>© ${new Date().getFullYear()} ${esc(cfg.siteName)} · <span style="color:var(--a)">●</span> souanpt.hub</footer>`}
-<a class="made" href="${HUB_HOME_URL}" target="_blank" rel="noopener" title="Créé avec Souanpt HUB — clique pour découvrir"><span class="mic">✳</span>Made by <b>Souanpt&nbsp;HUB</b></a>
-${musicUrl || clickSoundUrl ? '<button type="button" class="site-sound" id="site-sound" aria-label="Activer le son" aria-pressed="false" title="Son désactivé — cliquer pour activer">🔇</button>' : ''}
+<div class="dock">${musicUrl || clickSoundUrl ? '<button type="button" class="site-sound" id="site-sound" aria-label="Activer le son" aria-pressed="false" title="Son désactivé — cliquer pour activer">🔇</button>' : ''}<a class="made" href="${HUB_HOME_URL}" target="_blank" rel="noopener" title="Créé avec Souanpt HUB — clique pour découvrir" aria-label="Made by Souanpt HUB"><span class="mic">✳</span>Made by <b>Souanpt&nbsp;HUB</b></a></div>
 <script>
 ${musicUrl || clickSoundUrl ? `(function(){
   var musicUrl=${JSON.stringify(musicUrl)},clickUrl=${JSON.stringify(clickSoundUrl)};
@@ -2201,7 +2248,7 @@ ${musicUrl || clickSoundUrl ? `(function(){
   function fade(to,done){if(!music){if(done)done();return;}cancelAnimationFrame(fadeId);var from=music.volume,start=performance.now();function frame(now){var p=Math.min(1,(now-start)/650);music.volume=Math.max(0,Math.min(1,from+(to-from)*p));if(p<1)fadeId=requestAnimationFrame(frame);else if(done)done();}fadeId=requestAnimationFrame(frame);}
   button.addEventListener('click',function(){if(enabled){enabled=false;fade(0,function(){music&&music.pause();});label();return;}if(!goodConnection()){button.title='Son indisponible sur connexion lente ou en économie de données';button.setAttribute('aria-label',button.title);return;}enabled=true;label();if(musicUrl){if(!music){music=new Audio(musicUrl);music.loop=true;music.preload='none';music.volume=0;}music.play().then(function(){fade(.45);}).catch(function(){enabled=false;label();button.title='Lecture bloquée par le navigateur';});}});
   document.addEventListener('click',function(e){
-    if(!enabled||!clickUrl||e.target===button||button.contains(e.target)||!goodConnection()||!e.target.closest('a,button,[role="button"]'))return;
+    if(!enabled||!clickUrl||e.target===button||button.contains(e.target)||!goodConnection()||(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]')))return;
     var now=performance.now();if(now-lastClickAt<180)return;lastClickAt=now;
     if(!clickSound){clickSound=new Audio(clickUrl);clickSound.preload='none';clickSound.volume=.2;}
     clickSound.pause();clickSound.currentTime=0;clickSound.play().catch(function(){});
@@ -3249,7 +3296,6 @@ async function autoBackup(opts) {
     } catch (error) {
       if (error.status !== 404) throw error;
     }
-    if (remote === null) await GH.ensureRepo(token, owner, repo, true);  // 1re fois / dépôt recréé
     const remoteMap = new Map();
     let remoteVersion = null;
     if (remote) {
@@ -3270,6 +3316,13 @@ async function autoBackup(opts) {
       return { pushed: 0, deleted: 0, skipped: true };    // 0 requête d'écriture
     }
 
+    // 3.31.2 : vérifié juste avant d'écrire — jamais d'écriture dans un dépôt de sauvegarde public (factures, clients, finances…).
+    try { await GH.ensurePrivate(token, owner, repo); }
+    catch (error) {
+      if (error.code !== 'PUBLIC_REPO') throw error;
+      try { if (!sessionStorage.getItem('hub_public_repo_warned')) { sessionStorage.setItem('hub_public_repo_warned', '1'); showToast(error.message, '#c0392b', 9000); } } catch {}
+      return { pushed: 0, deleted: 0, blocked: true, reason: 'public-repo', conflicts: [] };
+    }
     // Chemin d'écriture uniquement (1 GET de plus) : on repart de l'arbre réel,
     // pas du manifeste — si une suppression a échoué au précédent tour, le
     // fichier orphelin est ici rattrapé. Inutile sur un dépôt encore vide.

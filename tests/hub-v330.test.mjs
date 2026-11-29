@@ -111,8 +111,11 @@ test('ecosystem: Sankai Life gateway (Android repo untouched), sharing the hub, 
   assert.match(app, /settingsTab\('sankai',this\)">📱 Sankai Life/); assert.match(app, /async function settingsRenderSankai\(\)/);
   assert.match(app, /'\/repos\/' \+ repo \+ '\/releases\/latest'/, 'latest version read with the owner\'s GitHub session, read-only');
   assert.match(app, /function settingsShareHub\(native\)/);
-  assert.match(app, /data-page="jobs" onclick="showPage\('jobs'\)"/); assert.match(app, /<div class="page" id="page-jobs">/); assert.match(app, /<script src="js\/jobs\.js"><\/script>/);
-  assert.match(read('js/ui.js'), /if \(id === 'jobs'\) window\.HubJobs && HubJobs\.render\(\);/);
+  assert.match(app, /data-page="jobs" onclick="showPage\('jobs'\)"/); assert.match(app, /<div class="page" id="page-jobs">/);
+  // 3.31 : Emploi est chargé à la demande (js/lazy.js), plus au démarrage.
+  assert.doesNotMatch(app, /<script src="js\/jobs\.js"><\/script>/); assert.match(app, /<script src="js\/lazy\.js"><\/script>/);
+  assert.match(read('js/lazy.js'), /jobs: 'js\/jobs\.js'/);
+  assert.match(read('js/ui.js'), /if \(id === 'jobs'\) \(window\.HubLazy \? HubLazy\.need\('jobs'\) : Promise\.resolve\(\)\)\.then\(\(\) => window\.HubJobs && HubJobs\.render\(\)\)/);
   assert.match(read('js/shortcuts.js'), /j: \['jobs', 'Emploi'\]/);
   assert.match(read('js/hub-data.js'), /key: 'jobs', ls: 'hub_jobs'/);
   assert.match(read('js/core.js'), /\/\^#tag=\(\[\^&\]\+\)\/\.exec\(location\.hash/, 'published sites open already filtered with #tag=');

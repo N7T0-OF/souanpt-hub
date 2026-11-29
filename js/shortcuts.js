@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   const GO = { o: ['overview', 'Vue d\'ensemble'], e: ['editor', 'Éditeur de site'], c: ['cp', 'Clients & Projets'], d: ['devis', 'Demandes & Devis'],
-    f: ['facturation', 'Facturation'], a: ['avis', 'Avis'], s: ['storage', 'Stockage'], t: ['tools', 'Outils'], j: ['jobs', 'Emploi'], p: ['settings', 'Paramètres'], l: ['portals', 'Portails'] };
+    f: ['facturation', 'Facturation'], a: ['avis', 'Avis'], s: ['storage', 'Stockage'], t: ['tools', 'Outils'], j: ['jobs', 'Emploi'], r: ['finances', 'Finances'], p: ['settings', 'Paramètres'], l: ['portals', 'Portails'] };
   const LIST = [
     ['Ctrl+K  ou  /', 'Recherche globale et actions'],
     ['G puis O · E · C · D · F', 'Vue d\'ensemble · Éditeur · Clients · Devis · Facturation'],

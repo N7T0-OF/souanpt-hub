@@ -30,3 +30,9 @@ Statuts : À envoyer, Envoyée, Entretien, Offre, Refusée. Relance proposée 7 
 Reactive Resume (rxresu.me), OpenResume (open-resume.com), Resume Matcher (resumematcher.fyi) : ouverture directe ou ajout dans Outils › dossier « Emploi ».
 
 Tests : `tests/hub-v330.test.mjs`.
+
+## Salarié ou freelance (3.31.0)
+
+`kindOf()` classe chaque offre : « Freelance » (contractor, freelance, prestation, à la mission, temps partiel, commission…) sinon « Salarié » (CDI, CDD, stage, alternance, temps plein). Filtres dans les résultats et dans le suivi ; type choisi à l’ajout manuel. Seule une mission freelance a le bouton 🤝 : confirmation → fiche client (créée si absente) + dossier projet privé dans Clients & Projets, la mission garde le lien (`workspace`, bouton 📂). Un emploi salarié n’est jamais converti. Voir `FINANCES.md` pour la suite (devis, facture, rentabilité).
+
+Études de candidature : Reactive Resume (MIT, dépôt `reactive-resume/reactive-resume`), OpenResume (AGPL-3.0, peu actif depuis 2024), Resume Matcher (Apache-2.0) — liens seulement. Career Ops, StillOpen et Freehire, cités dans la mission, n’ont pas été vérifiés dans cette session (licence, dépendances) : à étudier avant toute intégration.

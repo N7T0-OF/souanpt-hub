@@ -7,3 +7,13 @@
 `js/hub-data.js` est la liste canonique des collections synchronisées et sauvegardées. `js/hub-sync.js` réconcilie les versions GitHub, `js/cloud.js` pilote Firebase/Firestore lorsqu'il est disponible. `js/gh-auth.js` gère la connexion GitHub relayée. Les fonctions Cloudflare dans `functions/` servent les URL publiques `/u`, `/c`, `/request`, `/estimate` et des API ; `cloudflare/*.js` contient les Workers d'authentification, de notifications et d'analytics.
 
 Le dashboard statique et les portfolios publiés ont des cycles de déploiement distincts. Un projet professionnel privé de `ClientWorkspace` n'est pas automatiquement une création du portfolio `hub_projects`.
+
+## Pôles et responsabilités (3.31.0)
+
+- **Emploi** (`js/jobs.js`, chargé à la demande par `js/lazy.js`) : offres, candidatures (salarié) et missions (freelance), suivi, relances. Une mission acceptée devient un dossier client.
+- **Business** (`js/business.js`, `js/clients.js`, `js/client-workspace.js`, `js/quote.js`) : clients, devis, portails, factures, règlements, dépenses.
+- **Projets** : projets clients = dossiers `hub_workspaces` ; projets propres = `hub_finance.projects` (pas de second système de clients ni de factures).
+- **Finances** (`js/finance.js`) : calculs uniquement à partir des sources ci-dessus (voir `FINANCES.md`), vue d’ensemble, import CSV, export.
+- **Temps** (`js/mission-pay.js`) : chrono et tarif par projet.
+- **Sankai Life** : fiche projet propre + passerelle en lecture seule (GitHub), application Android indépendante.
+- **Démarrage** : le SDK Firebase n’est inséré que si `FIREBASE_CONFIG` est active ; les modules d’une seule page passent par `HubLazy.need()`.

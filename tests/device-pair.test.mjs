@@ -94,6 +94,8 @@ test('helpers and browser module', () => {
   assert.doesNotMatch(client, /qrserver|chart\.googleapis|api\.qr/i, 'QR generated locally');
   const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
   assert.doesNotMatch(app, /api\.qrserver\.com/, 'no shared link sent to a third-party QR service anymore');
-  assert.match(app, /onclick="DevicePair\.openPC\(\)"/);
+  // 3.31.1 : chargé à la demande ; tout de suite si l'adresse porte #pair= (téléphone).
+  assert.match(app, /onclick="openDevicePair\(\)"/);
+  assert.match(readFileSync(new URL('../js/lazy.js', import.meta.url), 'utf8'), /if \(\/\^#pair=\/\.test\(location\.hash\)\) Lazy\.need\('devicePair'\)/);
   assert.match(app, /<script src="js\/vendor\/qrcode\.min\.js"><\/script>/);
 });

@@ -787,6 +787,32 @@ html.hub-calm *,html.hub-calm *::before,html.hub-calm *::after{animation-duratio
 .edw-quick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-bottom:6px;padding:9px 11px;border:1px solid color-mix(in srgb,#1769FF 55%,var(--border));border-radius:9px;background:color-mix(in srgb,#1769FF 12%,var(--s2));color:var(--text);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;text-align:left}
 .edw-quick small{font-size:9px;font-weight:400;color:var(--muted2)}.edw-quick:hover{border-color:#1769FF}
 @media(max-width:600px){.bq-grid{grid-template-columns:repeat(2,1fr)}.bq-opt{margin-left:0}.bq-note{display:none}}
+/* 3.31 : Finances (js/finance.js) */
+#fin-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fin-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:12px}.fin-f{display:flex;flex-direction:column;gap:3px;font-size:9px;color:var(--muted2)}.fin-f .prop-input{padding:6px 8px;font-size:10px}
+.fin-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:12px}.fin-kpis-s{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.fin-k{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--s2)}.fin-k small{display:block;font-size:9px;color:var(--muted2);text-transform:uppercase;letter-spacing:.08em}.fin-k b{display:block;font-size:17px;margin:2px 0}.fin-k i{font-style:normal;font-size:8px;color:var(--muted2)}
+.fin-k.ok b{color:var(--accent)}.fin-k.bad b{color:#e74c3c}.fin-k.est{border-style:dashed}.fin-k.est b{color:var(--gold-l)}
+.fin-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.fin-card{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--s2);margin-bottom:10px;min-width:0}
+.fin-chart{width:100%;height:auto;display:block}.fin-b-in{fill:var(--accent)}.fin-b-est{fill:var(--gold-l);opacity:.65}.fin-b-out{fill:#e74c3c;opacity:.75}.fin-b-l{font-size:8px;fill:var(--muted2);text-anchor:middle}
+.fin-leg{display:flex;gap:12px;font-size:9px;color:var(--muted2);margin-top:4px}.fin-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}.fin-leg .fin-b-in{background:var(--accent)}.fin-leg .fin-b-est{background:var(--gold-l)}.fin-leg .fin-b-out{background:#e74c3c}
+.fin-share{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:10px;margin-bottom:8px}.fin-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--s1);overflow:hidden}.fin-bar i{display:block;height:100%;background:var(--accent)}
+.fin-table{display:flex;flex-direction:column;gap:2px}.fin-tr{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr .7fr .8fr;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;font-size:10px}.fin-tr:nth-child(even){background:var(--s1)}.fin-th{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2)}
+.fin-tr em{font-style:normal;font-size:8px;color:#e74c3c}.fin-tr em.est{color:var(--gold-l)}.fin-tr.losing b{color:#e74c3c}.fin-tr-i{grid-template-columns:.8fr 1.1fr 2fr .8fr .6fr 1fr 24px}
+.fin-link{background:none;border:none;padding:0;color:var(--text);font:inherit;font-weight:700;cursor:pointer;text-align:left}.fin-link:hover{color:var(--accent)}
+.fin-x,.fin-mv button{width:22px;height:22px;border:none;border-radius:6px;background:var(--s1);color:var(--muted2);cursor:pointer;font-size:9px}
+.fin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:10px 0}
+.fin-proj{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--s2);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}.fin-proj:hover{border-color:var(--accent)}.fin-proj>b{font-size:13px}
+.fin-pk{font-size:9px;color:var(--muted2)}.fin-pm{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:9px;color:var(--muted2)}.fin-pm b{color:var(--text)}.fin-pm .ok b{color:var(--accent)}.fin-pm .bad b{color:#e74c3c}.fin-pm .est b{color:var(--gold-l)}
+.fin-sh-h{display:flex;gap:6px;margin:8px 0 12px;flex-wrap:wrap}.fin-sh-name{flex:1;min-width:180px;font-size:14px;font-weight:800}.fin-sh-h select{width:auto}
+.fin-list{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.fin-li{display:flex;align-items:center;gap:7px;font-size:10px;padding:4px 6px;border-radius:7px;background:var(--s1)}.fin-li span{flex:1}.fin-li.done span{text-decoration:line-through;color:var(--muted2)}.fin-li button{border:none;background:none;color:var(--muted2);cursor:pointer}
+.fin-lf .prop-input{font-size:10px;padding:5px 8px}.fin-mv{display:grid;grid-template-columns:70px 1fr auto auto auto;gap:8px;align-items:center;font-size:10px;padding:5px 0;border-bottom:1px solid var(--border)}.fin-mv em{font-style:normal;font-size:8px;color:var(--muted2)}.fin-mv em.estimated{color:var(--gold-l)}.fin-mv em.received{color:var(--accent)}.fin-mv b.neg{color:#e74c3c}
+.fin-rel{font-size:10px;margin:4px 0}.fin-rel summary{cursor:pointer;font-weight:700}.fin-rel p{white-space:pre-line;color:var(--muted);margin:4px 0}
+.fin-issue{display:block;font-size:10px;padding:5px 0;border-bottom:1px solid var(--border);color:var(--text)}.fin-issue span{color:var(--muted2)}.fin-issue i{font-style:normal;font-size:8px;padding:1px 6px;border-radius:999px;background:var(--s1);color:var(--muted)}
+.fin-ws{display:flex;flex-direction:column;gap:8px}.fin-ws-f{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fin-ws-f label{display:flex;flex-direction:column;gap:3px;font-size:9px;color:var(--muted2)}.fin-ws-f .prop-input{padding:6px 8px}
+.fin-ws-k{grid-template-columns:repeat(4,1fr)}.fin-ms{display:flex;flex-direction:column;gap:3px}.fin-hist{display:flex;flex-direction:column}.fin-prev{margin:8px 0}
+.jb-kind{display:inline-block;font-size:8px;font-weight:700;padding:1px 6px;border-radius:999px;vertical-align:2px;background:var(--s1);color:var(--muted)}.jb-kind.mission{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.jb-kind.ws{background:var(--s3);color:var(--text)}
+@media(max-width:760px){.fin-two{grid-template-columns:1fr}.fin-tr{grid-template-columns:1.6fr 1fr 1fr;font-size:9px}.fin-tr>:nth-child(n+5){display:none}.fin-tr-i{grid-template-columns:1fr 1fr 24px}.fin-tr-i>:nth-child(2),.fin-tr-i>:nth-child(5),.fin-tr-i>:nth-child(6){display:none}.fin-ws-f,.fin-ws-k{grid-template-columns:1fr 1fr}}
 /* 3.30 : rémunération par mission, Sankai Life */
 .mp-box{display:flex;flex-direction:column;gap:8px}.mp-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .mp-seg{display:flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--s2)}.mp-seg button{border:none;background:none;color:var(--muted2);font:inherit;font-size:10px;font-weight:700;padding:5px 9px;border-radius:6px;cursor:pointer}.mp-seg button.on{background:var(--accent);color:var(--on-accent)}
@@ -1066,7 +1092,8 @@ html.hub-calm *,html.hub-calm *::before,html.hub-calm *::after{animation-duratio
 .nt-item.unread{background:color-mix(in srgb,var(--accent) 5%,transparent)}
 .nt-t{font-size:12px;font-weight:700;color:var(--text)}
 .nt-m{font-size:10px;color:var(--muted);line-height:1.5;margin-top:2px}
-.nt-d{font-size:9px;color:var(--muted2);margin-top:3px}
+.nt-d{display:block;font-size:9px;color:var(--muted2);margin-top:3px}
+.nt-day{position:sticky;top:0;z-index:1;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted2);padding:8px 12px 4px;background:var(--s1)}
 @media(max-width:520px){.qd-ov{align-items:flex-end;padding:0}.qd{max-width:none;border-radius:16px 16px 0 0}}
 .edwin.wide{width:322px}
 /* 3.28 : gestionnaire de tags */
@@ -1721,7 +1748,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
       </div>
       <div class="gate-or" id="gate-relay-or" style="display:none"><span>ou</span></div>
       <div id="gate-gh-token">
-        <div class="gate-sub">Colle ton token GitHub<span id="gate-gh-why-2"> pour déverrouiller ton dashboard</span>.<br>Génère-le sur <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=souanpt.hub" target="_blank" style="color:var(--accent3)">github.com/settings/tokens →</a> · scope <code style="color:var(--text)">repo</code></div>
+        <div class="gate-sub">Colle ton token GitHub<span id="gate-gh-why-2"> pour déverrouiller ton dashboard</span>.<br>Génère-le sur <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=souanpt.hub" target="_blank" style="color:var(--accent3)">github.com/settings/tokens →</a> · scope <code style="color:var(--text)">repo</code><br>Il est confié au relais (cookie protégé), jamais gardé dans ce navigateur.</div>
         <input class="gate-input" id="gate-pat" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" onkeydown="if(event.key==='Enter')gateConnect()">
         <button class="gate-btn" id="gate-btn" onclick="gateConnect()">Se connecter avec GitHub</button>
       </div>
@@ -1881,6 +1908,10 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
       <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="12" height="14" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M5 5h6M5 8h6M5 11h3" stroke="currentColor" stroke-width="1.2"/></svg>
       Facturation <span class="nbadge nb-warn" id="fac-badge" style="display:none"></span>
     </button>
+    <button class="ni" data-page="finances" onclick="showPage('finances')" title="Revenus, dépenses et rentabilité de chaque projet (G puis R)">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M2 13.5h12M3.5 11V8M6.5 11V5M9.5 11V7M12.5 11V3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Finances
+    </button>
     <button class="ni" data-page="avis" onclick="showPage('avis')" title="Les avis laissés sur ton site publié, à modérer">
       <svg viewBox="0 0 16 16" fill="none"><polygon points="8,1 10,6 15,6 11,9 13,14 8,11 3,14 5,9 1,6 6,6" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
       Avis <span class="nbadge nb-warn" id="avis-badge" style="display:none"></span>
@@ -1943,6 +1974,11 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
   <div class="scroll-area">
 
     <!-- ══ PAGE: OUTILS (js/toolbox.js) ══ -->
+    <div class="page" id="page-finances">
+      <div class="section-header"><div class="section-title">Finances</div><div class="section-line"></div></div>
+      <div id="finances-root"></div>
+    </div>
+
     <div class="page" id="page-jobs">
       <div class="section-header"><div class="section-title">Emploi</div><div class="section-line"></div></div>
       <div id="jobs-root"></div>
@@ -2087,7 +2123,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
         <div class="edm-pop" id="edm-cpadd" role="menu" hidden>
           <button type="button" role="menuitem" onclick="EdMenu.run('openClientForm')"><span class="edm-ic">👤</span><span class="edm-tx"><b>Client</b><small>Nouvelle fiche client</small></span></button>
           <button type="button" role="menuitem" onclick="EdMenu.run('CP.startManual')"><span class="edm-ic">🗂️</span><span class="edm-tx"><b>Dossier de projet</b><small>Projet saisi à la main, relié à un client</small></span></button>
-          <button type="button" role="menuitem" onclick="EdMenu.run('ClientImport.open')"><span class="edm-ic">📁</span><span class="edm-tx"><b>Importer un dossier</b><small>Créer les fiches depuis un dossier de ton ordinateur</small></span></button>
+          <button type="button" role="menuitem" onclick="EdMenu.run('openClientImport')"><span class="edm-ic">📁</span><span class="edm-tx"><b>Importer un dossier</b><small>Créer les fiches depuis un dossier de ton ordinateur</small></span></button>
         </div>
         <button class="btn btn-accent" style="font-size:10px" onclick="CP.newProject()">+ Nouveau projet</button>
       </div>
@@ -2411,6 +2447,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
             Génère un token sur
             <a href="https://github.com/settings/tokens/new?scopes=repo,workflow,pages&description=souanpt.hub" target="_blank" style="color:var(--accent3)">github.com/settings/tokens →</a>
             · Scope requis : <code style="color:var(--text)">repo</code> (coche aussi <code style="color:var(--text)">workflow</code> pour les Actions)
+            <br>Le token est confié au relais (cookie protégé), jamais gardé dans ce navigateur.
           </div>
           <div style="display:flex;gap:8px;margin-bottom:8px">
             <input class="prop-input" id="gh-pat-inp" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" style="flex:1;font-size:11px" onkeydown="if(event.key==='Enter')ghStartConnect()">
@@ -2529,7 +2566,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
               <div class="conn-row conn-pair">
                 <div class="conn-ic" style="background:var(--accent);color:var(--on-accent);font-size:16px">📱</div>
                 <div class="conn-info"><div class="conn-name">Téléphone ou tablette</div><div class="conn-sub">Scanne un QR code, autorise ici : connecté sans clé</div></div>
-                <button class="btn btn-accent" style="font-size:10px" onclick="DevicePair.openPC()">Connecter</button>
+                <button class="btn btn-accent" style="font-size:10px" onclick="openDevicePair()">Connecter</button>
               </div>
               <div class="conn-row" id="conn-google">
                 <div class="conn-ic" style="background:#fff"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.5-5.2l-6.2-5.3C29.2 35 26.7 36 24 36c-5.2 0-9.6-3.3-11.2-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.5l6.2 5.3C40.9 36 44 30.6 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg></div>
@@ -2631,6 +2668,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
             <div class="setting-group">
               <div class="setting-group-title">📱 Sankai Life</div>
               <div class="hintbox" style="margin-bottom:12px">Ton application Android de productivité gamifiée, hors ligne. Elle reste un projet à part : le hub ne modifie ni son code ni ses données, il sert de passerelle.</div>
+              <button class="btn btn-accent" style="font-size:10px;margin-bottom:12px" onclick="showPage('finances');HubFinance._tab='projects';HubFinance._open='sankai';HubFinance.render()">📂 Ouvrir la fiche projet (feuille de route, versions, finances)</button>
               <div id="sankai-panel"><div class="an-empty-mini">—</div></div>
             </div>
           </div>
@@ -2788,10 +2826,18 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 </div><!-- /app -->
 
 <!-- Firebase (compat) + config + module Cloud — dormant si non configuré -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase/firebase-config.js"></script>
+<script>
+/* 3.31 : le SDK Firebase (512 Ko, 151 Ko compressés) n'est chargé QUE si la
+   configuration est active. Désactivée (Firebase suspendu) ou absente (aperçu),
+   rien n'est téléchargé. document.write garde l'ordre et le chargement bloquant
+   d'origine, donc Cloud.init() le trouve exactement comme avant quand il revient. */
+(function () {
+  var c = window.FIREBASE_CONFIG;
+  if (!c || c.disabled || !c.apiKey || String(c.apiKey).indexOf('TON_') === 0) return;
+  ['app', 'auth', 'firestore'].forEach(function (n) { document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-' + n + '-compat.js"><\/script>'); });
+})();
+</script>
 <!-- Registre UNIQUE des collections : do être chargé avant cloud.js (SYNC_KEYS)
      et avant core.js (autoBackup / restauration). -->
 <script src="js/hub-data.js"></script>
@@ -2806,12 +2852,12 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 <script src="js/mobile-nav.js"></script>
 <script src="js/system.js"></script>
 <script src="js/vendor/qrcode.min.js"></script>
-<script src="js/device-pair.js"></script>
 <script src="js/toolbox.js"></script>
 <script src="js/hub-drop.js"></script>
 <script src="js/behance-quick.js"></script>
-<script src="js/jobs.js"></script>
+<script src="js/lazy.js"></script>
 <script src="js/mission-pay.js"></script>
+<script src="js/finance.js"></script>
 <script src="js/shortcuts.js"></script>
 <script src="js/business-nav.js"></script>
 <script src="js/mobile-tabbar.js"></script>
@@ -2838,7 +2884,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 <script src="js/client-workspace.js"></script>
 <script src="js/clients.js"></script>
 <script src="js/client-metrics.js"></script>
-<script src="js/client-import.js"></script>
+<!-- js/client-import.js : chargé à la demande (js/lazy.js) -->
 <script>
 /* ═══ SETTINGS ═══ */
 /* 3.30 : passerelle Sankai Life (application Android, projet séparé — rien n'y est modifié). */
@@ -3750,7 +3796,7 @@ function exportInvoicesCSV() {
   const d=t=>t?new Date(t).toLocaleDateString('fr-FR'):'';
   const rows=[['Numéro','Prestation','Client','Prix (EUR)','Date','Échéance','Encaissée le','Statut'],
     ...inv.map(i=>[i.number||'',i.name,i.client||'',i.price||0,d(i.createdAt),window.Biz?d(Biz.dueAt(i)):'',d(i.paidAt),(INV_STATUS[i.status]||INV_STATUS.pending).label])];
-  const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const csv='﻿'+rows.map(r=>r.map(v=>window.Biz?Biz.csvCell(v):'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='prestations-souanpt-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
@@ -3863,7 +3909,8 @@ function renderMedia() {
 
 function syncKPIs() {
   const inv=JSON.parse(localStorage.getItem('hub_invoices')||'[]');
-  const paid=inv.filter(i=>i.status==='paid').reduce((s,i)=>s+(i.price||0),0);
+  // 3.31.2 : même règle que Facturation et Finances (règlements partiels compris).
+  const paid=window.Biz?inv.reduce((s,i)=>s+Biz.paidAmount(i),0):inv.filter(i=>i.status==='paid').reduce((s,i)=>s+(i.price||0),0);
   const projs=JSON.parse(localStorage.getItem('hub_projects')||'[]');
   const cl=JSON.parse(localStorage.getItem('hub_clients')||'[]');
   let revs=[]; try{revs=JSON.parse(localStorage.getItem('hub_reviews')||'[]');}catch{}
@@ -4648,13 +4695,13 @@ async function gateConnect() {
   if (btn) { btn.disabled = true; btn.textContent = '⟳ Connexion…'; }
   if (msg) { msg.style.color='var(--muted2)'; msg.textContent='Vérification du token…'; }
   try {
-    const user = await connectGitHub(val);
-    if (msg) { msg.style.color='var(--green)'; msg.textContent='✓ Bienvenue @' + user.login + ' !'; }
+    const { user } = await connectGitHubSafe(val);
+    if (msg) { msg.style.color='var(--green)'; msg.textContent='✓ Bienvenue @' + user.login + ' ! — token gardé par le relais, pas dans ce navigateur'; }
     setTimeout(() => {
       gateHide();
       GHPage.showConnected(user); GHPage.loadRepo(); GHPage.loadRuns();
       syncKPIs(); renderLoginLog(); renderGhConnectState();
-      showToast('✓ Connecté — @' + user.login, 'var(--green)');
+      showToast('✓ Connecté — @' + user.login + ' · aucun token dans ce navigateur', 'var(--green)', 4500);
     }, 600);
   } catch (e) {
     const err = e.message.includes('401') ? 'Token invalide' : e.message.includes('403') ? 'Scopes insuffisants — coche "repo"' : e.message;

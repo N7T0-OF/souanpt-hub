@@ -26,8 +26,12 @@
     terms: 30, iban: '', ceiling: 77700, b2b: true, seq: {},
   };
 
+  /** Cellule CSV sûre : une valeur commençant par = + - @ ne devient jamais une formule dans un tableur. */
+  const csvCell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+
   const Biz = {
     KEY: 'hub_business',
+    csvCell,
     get() { const v = readJSON(this.KEY, {}); return { ...DEFAULTS, ...(v && typeof v === 'object' ? v : {}), seq: { ...((v && v.seq) || {}) } }; },
     save(patch) {
       const cur = this.get();
@@ -141,6 +145,82 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       if (typeof renderInvoices === 'function') setTimeout(renderInvoices, 200);
     },
 
+    /* ── Règlements (3.31) : acomptes et paiements partiels SAISIS par l'utilisateur.
+       Une facture n'est jamais réglée automatiquement (un lien de paiement ouvert
+       ne prouve rien) : sans webhook vérifié côté serveur, la validation reste manuelle. */
+    paidAmount(inv) {
+      if (!inv || inv.status === 'cancelled') return 0;
+      if (inv.status === 'paid') return Math.round((Number(inv.price) || 0) * 100) / 100;
+      return Math.round((inv.payments || []).reduce((n, p) => n + (Number(p.amount) || 0), 0) * 100) / 100;
+    },
+    /** Règlements datés d'une facture : ceux saisis, plus le solde à la date de paiement si elle est marquée payée. */
+    receipts(inv) {
+      if (!inv || inv.status === 'cancelled') return [];
+      const list = (Array.isArray(inv.payments) ? inv.payments : []).filter(p => Number(p.amount) > 0).map(p => ({ date: Number(p.date) || Number(inv.createdAt) || 0, amount: Math.round(Number(p.amount) * 100) / 100, method: p.method || '' }));
+      if (inv.status === 'paid') { const got = list.reduce((n, p) => n + p.amount, 0), rest = Math.round(((Number(inv.price) || 0) - got) * 100) / 100; if (rest > 0) list.push({ date: Number(inv.paidAt) || Number(inv.createdAt) || 0, amount: rest, method: '' }); }
+      return list;
+    },
+    PAY_METHODS: ['Virement', 'Carte (Stripe)', 'PayPal', 'Espèces', 'Chèque', 'Autre'],
+    addPayment(id, p) {
+      const list = this.invoices(), inv = list.find(i => i.id === id); if (!inv || inv.status === 'paid' || inv.status === 'cancelled') return null;
+      const amount = Math.round((Number(String(p.amount).replace(',', '.')) || 0) * 100) / 100;
+      const rest = Math.round(((Number(inv.price) || 0) - this.paidAmount(inv)) * 100) / 100;
+      if (!(amount > 0) || amount > rest + 0.001) return null;
+      const method = this.PAY_METHODS.includes(p.method) ? p.method : 'Autre', now = Date.now(), date = Number(p.date) || now;
+      // Double saisie probable (double clic, fenêtre rouverte) : même montant, même moyen, même jour de paiement,
+      // saisi il y a moins de 15 s → on demande confirmation (force) au lieu d'enregistrer deux fois.
+      const day = t => new Date(t).toDateString();
+      const last = (inv.payments || [])[inv.payments ? inv.payments.length - 1 : -1];
+      if (!p.force && last && last.amount === amount && last.method === method && day(last.date) === day(date) && now - (Number(last.createdAt) || 0) < 15000) return { duplicate: true, paid: this.paidAmount(inv), rest };
+      inv.payments = [...(inv.payments || []), { id: 'p' + now.toString(36) + Math.random().toString(36).slice(2, 5), amount, date, method, createdAt: now }];
+      if (inv.status === 'pending') inv.status = 'acompte';   // partiellement réglée (saisie de l'utilisateur)
+      this.saveInvoices(list);
+      return { paid: this.paidAmount(inv), rest: Math.round((rest - amount) * 100) / 100 };
+    },
+    removePayment(id, pid) {
+      const list = this.invoices(), inv = list.find(i => i.id === id); if (!inv || inv.status === 'paid') return;
+      inv.payments = (inv.payments || []).filter(p => p.id !== pid);
+      if (!inv.payments.length && inv.status === 'acompte') inv.status = 'pending';
+      this.saveInvoices(list);
+    },
+    markPaid(id) {
+      const list = this.invoices(), inv = list.find(i => i.id === id); if (!inv) return;
+      inv.status = 'paid'; inv.paidAt = Date.now(); this.saveInvoices(list);
+    },
+    openPayments(id) {
+      const inv = this.invoices().find(i => i.id === id); if (!inv) return;
+      document.getElementById('biz-modal')?.remove();
+      const paid = this.paidAmount(inv), rest = Math.round(((Number(inv.price) || 0) - paid) * 100) / 100, done = inv.status === 'paid';
+      const box = document.createElement('div'); box.id = 'biz-modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+      box.innerHTML = `<div class="biz-card"><div class="biz-card-h"><b>💶 Règlements — ${e(inv.number || inv.name)}</b><button class="btn btn-ghost" data-x aria-label="Fermer">✕</button></div>
+        <div class="mp-kpis"><div><small>Total</small><b>${eur(inv.price)}</b></div><div><small>Reçu</small><b>${eur(paid)}</b></div><div><small>Reste</small><b>${eur(rest)}</b></div><div><small>Statut</small><b>${done ? 'Payée' : paid ? 'Acompte' : 'En attente'}</b></div></div>
+        <div class="fin-hist">${(inv.payments || []).map(p => `<div class="fin-mv"><span>${fr(p.date)}</span><span>${e(p.method)}</span><b>${eur(p.amount)}</b>${done ? '' : `<button type="button" data-prm="${e(p.id)}" aria-label="Retirer ce règlement">✕</button>`}</div>`).join('') || '<p class="jb-hint">Aucun règlement saisi.</p>'}</div>
+        ${done ? '<p class="jb-hint">Facture marquée payée.</p>' : `<div class="biz-row"><label class="biz-f"><span>Montant reçu (€)</span><input class="prop-input" id="bp-a" inputmode="decimal" value="${rest > 0 ? String(rest).replace('.', ',') : ''}"></label>
+          <label class="biz-f"><span>Date</span><input class="prop-input" type="date" id="bp-d" value="${new Date().toISOString().slice(0, 10)}"></label>
+          <label class="biz-f"><span>Moyen</span><select class="prop-input" id="bp-m">${this.PAY_METHODS.map(m => `<option>${e(m)}</option>`).join('')}</select></label></div>
+        <p class="biz-hint">Saisis uniquement un paiement que tu as réellement reçu (relevé bancaire, Stripe, PayPal).</p>
+        <div class="biz-card-f" style="gap:8px"><button class="btn btn-ghost" data-full${paid >= (Number(inv.price) || 0) - 0.001 ? '' : ' disabled title="Le reçu n’atteint pas encore le total"'}>✓ Marquer payée</button><button class="btn btn-accent" data-ok>Enregistrer le règlement</button></div>`}</div>`;
+      document.body.appendChild(box);
+      const close = () => box.remove(), refresh = () => { if (typeof renderInvoices === 'function') renderInvoices(); if (typeof syncKPIs === 'function') syncKPIs(); this.renderDash?.(); };
+      box.querySelector('[data-x]').onclick = close;
+      box.addEventListener('click', ev => { if (ev.target === box) close(); });
+      box.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+      box.querySelectorAll('[data-prm]').forEach(b => b.onclick = () => { this.removePayment(id, b.dataset.prm); refresh(); this.openPayments(id); });
+      const ok = box.querySelector('[data-ok]');
+      if (ok) ok.onclick = () => {
+        if (ok.disabled) return; ok.disabled = true;   // un seul enregistrement par clic
+        const pay = { amount: box.querySelector('#bp-a').value, date: Date.parse(box.querySelector('#bp-d').value) || Date.now(), method: box.querySelector('#bp-m').value };
+        let r = this.addPayment(id, pay);
+        if (r && r.duplicate && confirm('Un règlement identique (même montant, moyen et date) vient d’être enregistré. L’ajouter quand même ?')) r = this.addPayment(id, { ...pay, force: true });
+        if (!r) { ok.disabled = false; return showToast?.('Montant invalide ou supérieur au reste dû', '#c0392b', 2600); }
+        if (r.duplicate) { ok.disabled = false; return showToast?.('Règlement non ajouté (doublon évité)', '#e4b24a', 2600); }
+        refresh(); showToast?.(r.rest > 0 ? 'Règlement enregistré — reste ' + eur(r.rest) : 'Règlement enregistré — total atteint, tu peux marquer la facture payée', 'var(--green)', 2600);
+        this.openPayments(id);
+      };
+      const full = box.querySelector('[data-full]');
+      if (full) full.onclick = () => { if (!confirm('Marquer la facture ' + (inv.number || '') + ' comme payée ?')) return; this.markPaid(id); refresh(); close(); showToast?.('Facture payée ✓', 'var(--green)', 1800); };
+    },
+
     duplicate(id) {
       const list = this.invoices(), src = list.find(i => i.id === id); if (!src) return;
       const copy = { id: Date.now().toString(), name: src.name, client: src.client, price: src.price, status: 'pending', createdAt: Date.now() };
@@ -176,7 +256,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       };
     },
     /* ── Dépenses (3.21, inspiré d'Akaunting / Crater) : hub_expenses ── */
-    EXP_CATS: ['Logiciels & abonnements', 'Matériel', 'Formation', 'Déplacements', 'Publicité', 'Frais bancaires', 'Sous-traitance', 'Autre'],
+    EXP_CATS: ['Logiciels & abonnements', 'Matériel', 'Formation', 'Déplacements', 'Publicité', 'Frais bancaires', 'Sous-traitance', 'Hébergement & services', 'Frais de plateforme', 'Publication (stores)', 'Développement', 'Autre'],
     expenses() { const v = readJSON('hub_expenses', []); return Array.isArray(v) ? v.filter(x => x && Number(x.amount) > 0) : []; },
     saveExpenses(list) { localStorage.setItem('hub_expenses', JSON.stringify(list)); },
     addExpense(x) {
@@ -186,6 +266,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       const date = Number(x.date) || Date.now();
       const item = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, amount, date,
         category: this.EXP_CATS.includes(x.category) ? x.category : 'Autre', createdAt: Date.now() };
+      if (/^(ws|own):[\w-]{1,64}$/.test(String(x.project || ''))) item.project = String(x.project);
       const list = this.expenses(); list.push(item); this.saveExpenses(list);
       return item;
     },
@@ -210,7 +291,8 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       const exps = this.expenses().filter(x => inP(Number(x.date) || 0));
       const sum = (a, f) => a.reduce((n, x) => n + (Number(x[f]) || 0), 0);
       const cents = n => Math.round(n * 100) / 100;   // 29,99 + 10 = 39,99 (pas 39,989999…)
-      const income = cents(sum(paid, 'price')), spent = cents(sum(exps, 'amount'));
+      // 3.31 : encaissé = règlements datés (acomptes compris), comme la vue Finances.
+      const income = cents(this.invoices().filter(i => i.status !== 'cancelled').flatMap(i => this.receipts(i)).filter(r => inP(r.date)).reduce((n, r) => n + r.amount, 0)), spent = cents(sum(exps, 'amount'));
       const byClient = new Map();
       paid.forEach(i => { const k = String(i.client || '').trim() || '—'; const c = byClient.get(k) || { name: k, total: 0, n: 0 }; c.total += Number(i.price) || 0; c.n++; byClient.set(k, c); });
       const allByClient = new Map(); this.invoices().filter(i => i.status !== 'cancelled').forEach(i => { const k = String(i.client || '').trim(); if (k) allByClient.set(k, (allByClient.get(k) || 0) + 1); });
@@ -245,14 +327,17 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
         ${!s.name ? '<div class="biz-d-warn">⚠ Ajoute tes informations de facturation pour générer des factures. <button class="btn btn-ghost" style="font-size:10px" onclick="Biz.openSettings()">Compléter</button></div>' : ''}`;
     },
 
-    openExpense() {
+    openExpense(opts) {
+      opts = opts || {};
       document.getElementById('biz-modal')?.remove();
+      const projOpts = window.HubFinance ? HubFinance.projects() : [];
       const box = document.createElement('div'); box.id = 'biz-modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
       box.innerHTML = `<div class="biz-card"><div class="biz-card-h"><b>📉 Nouvelle dépense</b><button class="btn btn-ghost" data-x aria-label="Fermer">✕</button></div>
         <label class="biz-f"><span>Libellé *</span><input class="prop-input" id="bx-label" maxlength="120" placeholder="Abonnement Adobe, tablette…"></label>
         <div class="biz-row"><label class="biz-f"><span>Montant (€) *</span><input class="prop-input" id="bx-amount" inputmode="decimal" placeholder="29,99"></label>
           <label class="biz-f"><span>Date</span><input class="prop-input" id="bx-date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label></div>
         <label class="biz-f"><span>Catégorie</span><select class="prop-input" id="bx-cat">${this.EXP_CATS.map(c => `<option>${e(c)}</option>`).join('')}</select></label>
+        ${projOpts.length ? `<label class="biz-f"><span>Projet (facultatif)</span><select class="prop-input" id="bx-proj"><option value="">— Frais généraux —</option>${projOpts.map(p => `<option value="${e(p.key)}"${p.key === opts.project ? ' selected' : ''}>${p.kind === 'client' ? '💼 ' : '📁 '}${e(p.name)}</option>`).join('')}</select></label>` : ''}
         <div class="biz-card-f"><button class="btn btn-accent" data-ok>Ajouter</button></div></div>`;
       document.body.appendChild(box);
       const v = id => box.querySelector('#bx-' + id);
@@ -261,9 +346,10 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       box.addEventListener('click', ev => { if (ev.target === box) close(); });
       box.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') box.querySelector('[data-ok]').click(); });
       box.querySelector('[data-ok]').onclick = () => {
-        const it = this.addExpense({ label: v('label').value, amount: v('amount').value, date: Date.parse(v('date').value) || Date.now(), category: v('cat').value });
+        const it = this.addExpense({ label: v('label').value, amount: v('amount').value, date: Date.parse(v('date').value) || Date.now(), category: v('cat').value, project: v('proj') ? v('proj').value : '' });
         if (!it) return showToast?.('Libellé et montant positif requis', '#c0392b', 2500);
         close(); this.renderDash(); showToast?.('Dépense ajoutée ✓', 'var(--green)', 1800);
+        if (typeof opts.onSaved === 'function') try { opts.onSaved(it); } catch {}
       };
       setTimeout(() => v('label').focus(), 30);
     },
@@ -280,7 +366,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
         ['Dépenses'], ['Date', 'Catégorie', 'Libellé', 'Montant'],
         ...ps.expenses.map(x => [d(x.date), x.category, x.label, n(x.amount)]),
       ];
-      return '﻿' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+      return '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n');
     },
     exportReport() {
       const blob = new Blob([this.reportCSV()], { type: 'text/csv;charset=utf-8' });
@@ -426,7 +512,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
           ${tpls.length ? `<select class="prop-input" id="be-tpl" style="width:auto;font-size:10px"><option value="">Appliquer un modèle…</option>${tpls.map(t => `<option value="${e(t.id)}">${e(t.name)}</option>`).join('')}</select>` : ''}
           <span class="biz-d-sp"></span><b class="be-total" id="be-total"></b></div>
         <label class="biz-f" style="margin-top:8px"><span>Note imprimée sur la facture (facultatif)</span><textarea class="prop-input" id="be-notes" rows="2" maxlength="600" placeholder="Modalités, référence de commande…">${e(inv.notes || '')}</textarea></label>
-        <div class="biz-card-f" style="gap:8px"><button class="btn btn-ghost" data-tplsave title="Réutiliser ces lignes pour une prochaine facture">☆ Enregistrer comme modèle</button><button class="btn btn-accent" data-ok>Enregistrer</button></div></div>`;
+        <div class="biz-card-f" style="gap:8px">${inv.draft ? '' : '<button class="btn btn-ghost" data-pay title="Acomptes et paiements partiels reçus">💶 Règlements</button>'}<button class="btn btn-ghost" data-tplsave title="Réutiliser ces lignes pour une prochaine facture">☆ Enregistrer comme modèle</button><button class="btn btn-accent" data-ok>Enregistrer</button></div></div>`;
       document.body.appendChild(box);
       const rows = box.querySelector('#be-rows'), tot = box.querySelector('#be-total');
       const row = l => `<div class="be-row"><input class="prop-input" data-k="label" value="${e(l.label)}" maxlength="160" placeholder="Prestation"><input class="prop-input" data-k="qty" value="${e(l.qty)}" inputmode="decimal"><input class="prop-input" data-k="unit" value="${e(l.unit)}" inputmode="decimal" placeholder="0"><span class="be-lt"></span><button type="button" class="biz-x" data-del aria-label="Retirer la ligne">✕</button></div>`;
@@ -450,6 +536,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
       box.querySelector('[data-x]').onclick = close;
       box.addEventListener('click', ev => { if (ev.target === box) close(); });
       box.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+      const payBtn = box.querySelector('[data-pay]'); if (payBtn) payBtn.onclick = () => { box.remove(); this.openPayments(id); };
       box.querySelector('[data-tplsave]').onclick = () => {
         const name = prompt('Nom du modèle :', (read()[0] || {}).label || 'Modèle');
         if (name === null) return;

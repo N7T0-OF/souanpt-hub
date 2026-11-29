@@ -179,7 +179,9 @@ test('dashboard inline scripts remain valid JavaScript after adding import contr
   }
   assert.match(html, /id="cp-search"/);
   // 3.19 : l'import est dans le menu « ＋ Ajouter » (EdMenu.run résout la fonction au clic).
-  assert.match(html, /EdMenu\.run\('ClientImport\.open'\)/);
+  // 3.31.1 : le module se charge à la demande (js/lazy.js) puis s'ouvre.
+  assert.match(html, /EdMenu\.run\('openClientImport'\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../js/lazy.js'), 'utf8'), /window\.openClientImport = openWith\('clientImport', \(\) => window\.ClientImport && ClientImport\.open\(\)\)/);
 });
 
 test('bulk changes affect only private workspaces and trash is recoverable', () => {

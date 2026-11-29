@@ -13,8 +13,9 @@
  *      est vidé. Après ça, plus aucun secret lisible en JS.
  *
  * Le relais est résolu par sondage (probe) : origine déclarée d'abord, origine
- * courante ensuite. Sans relais, ce module se tait et le hub reste exactement en
- * mode token (historique) : aucun changement de comportement.
+ * courante ensuite. 3.31.2 : sans relais, plus de connexion du tout — un token
+ * collé n'est jamais gardé dans le navigateur (connectGitHubSafe dans core.js),
+ * et une ancienne session par token est migrée au démarrage (autoSecure).
  *
  * Ordre des scripts : core.js (GH, Auth) PUIS gh-auth.js.
  */
@@ -135,7 +136,7 @@ const GhSession = {
 
   async _post(op, body) {
     if (!this.base) await this.probe();
-    if (!this.base) throw new Error('Relais GitHub injoignable — utilise un token (mode avancé)');
+    if (!this.base) throw new Error('Relais GitHub injoignable — réessaie dans un moment');
     const r = await fetch(this.base + '/api/auth?op=' + op, {
       method: 'POST',
       credentials: 'include',
@@ -161,7 +162,7 @@ const GhSession = {
    */
   async deviceFlow(onStep) {
     await this.probe();
-    if (!this.available) throw new Error('Relais GitHub indisponible — utilise un token (mode avancé)');
+    if (!this.available) throw new Error('Relais GitHub indisponible — réessaie dans un moment');
     let dev;
     try {
       dev = await this._post('device', {});
@@ -222,6 +223,18 @@ const GhSession = {
     if (!token) throw new Error('Aucun token local à sécuriser');
     const d = await this._post('import', { token });
     if (!d || !d.user) throw new Error('Le relais a refusé ce token');
+    // 3.31.2 : le cookie doit revenir avant d'effacer le token local (cookies tiers
+    // bloqués par certains navigateurs → on garderait une session inutilisable).
+    let st = null, answered = false;
+    try { const r = await fetch(this.base + '/api/auth?op=status', { credentials: 'include', headers: { accept: 'application/json' }, cache: 'no-store' }); answered = r.ok; st = r.ok ? await r.json() : null; } catch {}
+    if (!st || !st.user || String(st.user.login).toLowerCase() !== String(d.user.login).toLowerCase()) {
+      try { await this.logout(); } catch {}
+      // answered = le relais a bien répondu, sans notre cookie : blocage du navigateur
+      // (définitif) ; sinon panne passagère, on réessaiera au prochain démarrage.
+      const e = new Error(answered ? 'Ce navigateur bloque le cookie du relais' : 'Relais injoignable, réessaie plus tard');
+      e.code = answered ? 'COOKIE_BLOCKED' : 'RELAY_DOWN';
+      throw e;
+    }
     const u = { login: d.user.login, name: d.user.name || '', avatar_url: d.user.avatar_url || '' };
     // `save` écrase { token } en entier : le jeton disparaît du localStorage.
     Auth.setSession(u);
@@ -229,6 +242,30 @@ const GhSession = {
     this.available = true;
     this._emit();
     return u;
+  },
+
+  /**
+   * 3.31.2 — Plus de token GitHub dans le navigateur : une ancienne session par
+   * token est confiée au relais automatiquement au démarrage. Si ce navigateur
+   * bloque le cookie du relais, le token est retiré (les données locales restent
+   * intactes, rien n'est effacé d'autre) ; une panne passagère ne touche à rien.
+   * @returns {Promise<'relay'|'cleared'|null>}
+   */
+  async autoSecure() {
+    if (typeof Auth === 'undefined' || Auth.isRelay() || !Auth.token() || !this.available || !this.base) return null;
+    const say = (m, c, ms) => { try { if (typeof showToast === 'function') showToast(m, c, ms); } catch {} };
+    try {
+      const u = await this.migrate();
+      say('🔒 Connexion sécurisée : ton token GitHub a quitté ce navigateur (@' + u.login + ')', 'var(--green)', 5000);
+      return 'relay';
+    } catch (e) {
+      if (e && e.code === 'COOKIE_BLOCKED') {
+        Auth.clear();
+        say('Ancien token GitHub retiré de ce navigateur : il bloque le cookie du relais. Tes données restent sur cet appareil ; reconnecte-toi depuis un navigateur qui accepte ce cookie.', '#e4b24a', 8000);
+        return 'cleared';
+      }
+      return null;
+    }
   },
 
   /** Déconnexion : referme le cookie ET la session locale. */
@@ -245,7 +282,7 @@ window.GhSession = GhSession;
 /* Sondage au démarrage : silencieux, sans jamais bloquer l'application. */
 (function () {
   if (typeof document === 'undefined') return;
-  const go = () => { try { GhSession.probe(); } catch {} };
+  const go = () => { try { Promise.resolve(GhSession.probe()).then(() => GhSession.autoSecure()).catch(() => {}); } catch {} };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
   else go();
 })();

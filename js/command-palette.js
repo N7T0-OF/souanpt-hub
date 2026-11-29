@@ -24,7 +24,7 @@
   const PAGES = [
     ['overview', '🏠', 'Vue d\'ensemble'], ['editor', '✏️', 'Éditeur de site'], ['storage', '💾', 'Stockage'],
     ['cp', '🗂️', 'Clients & Projets'], ['devis', '📥', 'Clients & Projets › Demandes & Devis'], ['portals', '🔗', 'Clients & Projets › Portails'],
-    ['facturation', '💶', 'Facturation'], ['avis', '⭐', 'Avis'], ['settings', '⚙️', 'Paramètres'], ['tools', '🧰', 'Outils (image, palette, contraste, QR)'], ['jobs', '💼', 'Emploi (offres, candidatures)'],
+    ['facturation', '💶', 'Facturation'], ['avis', '⭐', 'Avis'], ['settings', '⚙️', 'Paramètres'], ['tools', '🧰', 'Outils (image, palette, contraste, QR)'], ['jobs', '💼', 'Emploi (offres, candidatures)'], ['finances', '📊', 'Finances (revenus, dépenses, rentabilité)'],
   ];
   const ACTIONS = [
     { ic: '👤', t: 'Nouveau client', k: 'creer ajouter client fiche', run: () => window.openClientForm && openClientForm() },

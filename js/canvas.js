@@ -1540,6 +1540,8 @@ function edWinSections(btn) {
         if (kind === 'auto') {
           const id = f('id');
           if (!id || !STAT_SOURCES[id]) return showToast?.('Choisis une source', '#e4b24a', 2200);
+          // 3.31.2 : une donnée financière ne part sur le site public qu'après confirmation.
+          if (id === 'revenue' && !confirm('« CA encaissé » sera VISIBLE PUBLIQUEMENT sur ton site, figé à la publication. Continuer ?')) return;
           next.id = id;
         } else if (kind === 'value') {
           if (!f('label')) return showToast?.('Le libellé est obligatoire', '#e4b24a', 2200);

@@ -43,7 +43,7 @@
       this._totals = totals;
       const rateLabel = m.mode === 'forfait' ? 'Taux horaire visé' : m.mode === 'jour' ? 'Tarif jour' : 'Tarif horaire';
       return `<div class="mp-row"><div class="mp-seg" role="radiogroup" aria-label="Mode de rémunération">${MODES.map(([k, l]) => `<button type="button" role="radio" aria-checked="${m.mode === k}" class="${m.mode === k ? 'on' : ''}" onclick="MissionPay.setMode('${esc(token)}','${k}')">${l}</button>`).join('')}</div>
-          <label class="mp-rate"><span>${rateLabel}</span><input class="prop-input" type="number" min="0" step="1" value="${m.rate || ''}" placeholder="€" onchange="MissionPay.setRate('${esc(token)}',this.value)"></label></div>
+          <label class="mp-rate"><span>${rateLabel}</span><input class="prop-input" type="number" min="0" step="1" value="${Number(m.rate) || ''}" placeholder="€" onchange="MissionPay.setRate('${esc(token)}',this.value)"></label></div>
         <div class="mp-time"><span class="mp-clock" id="mp-clock">${hm(c.minutes)}</span>
           <button type="button" class="cw-mini-btn ${m.running ? 'mp-on' : ''}" onclick="MissionPay.toggle('${esc(token)}')">${m.running ? '⏸ Arrêter' : '▶ Démarrer'}</button>
           <button type="button" class="cw-mini-btn" onclick="MissionPay.add('${esc(token)}',15)">+15 min</button><button type="button" class="cw-mini-btn" onclick="MissionPay.add('${esc(token)}',60)">+1 h</button>

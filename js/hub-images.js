@@ -136,7 +136,7 @@ const HubImages = {
     // 2. envoi groupé (verrou partagé avec la sauvegarde)
     const todo = prepared.filter(p => !p.existed);
     if (todo.length) {
-      await GH.ensureRepo(token, login, repo, true);
+      await GH.ensurePrivate(token, login, repo);   // 3.31.2 : images privées jamais dans un dépôt public
       await withRepoLock(() => GH.commitFiles(
         token, login, repo, todo.map(p => ({ path: p.path, b64: p.b64 })),
         'media: ' + todo.length + ' image(s)'));
@@ -304,7 +304,7 @@ const HubImages = {
     }
     if (todo.length) {
       onProgress?.(n, jobs.length, 'envoi');
-      await GH.ensureRepo(token, login, repo, true);
+      await GH.ensurePrivate(token, login, repo);   // 3.31.2 : images privées jamais dans un dépôt public
       await withRepoLock(() => GH.commitFiles(
         token, login, repo, todo, 'media: ' + todo.length + ' image(s)'));
       const list = HubFiles.list();

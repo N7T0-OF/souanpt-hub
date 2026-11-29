@@ -81,6 +81,8 @@ const HubData = {
     { key: 'jobs', ls: 'hub_jobs', file: 'jobs.json', sync: null, type: 'raw' },
     // Temps et rémunération par mission (3.30, js/mission-pay.js) : sauvegarde GitHub privée uniquement.
     { key: 'missionpay', ls: 'hub_mission_pay', file: 'mission-pay.json', sync: null, type: 'raw' },
+    // Finances (3.31, js/finance.js) : projets propres, conditions par projet, revenus hors factures — sauvegarde GitHub privée uniquement.
+    { key: 'finance', ls: 'hub_finance', file: 'finance.json', sync: null, type: 'raw' },
     // La config du site est poussée vers Firestore par pushConfig() dans un
     // champ `cfg` (pas `items`) : `mirror:false` évite de la traiter 2 fois.
     { key: 'config',    ls: 'souanpt_site_cfg', file: 'config.json',    sync: 'config',    mirror: 'cfg', type: 'raw' },

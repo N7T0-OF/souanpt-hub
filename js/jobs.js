@@ -71,8 +71,16 @@
     else return null;
     const url = https(o.url);
     if (!url || !txt(o.title)) return null;
-    return { id: src + ':' + url, source: src, title: txt(o.title, 140), company: txt(o.company, 80), url, location: txt(o.location, 80), type: txt(o.type, 40), date: Number(o.date) || 0,
+    const out = { id: src + ':' + url, source: src, title: txt(o.title, 140), company: txt(o.company, 80), url, location: txt(o.location, 80), type: txt(o.type, 40), date: Number(o.date) || 0,
       tags: [...new Set((o.tags || []).map(t => txt(t, 30)).filter(Boolean))].slice(0, 8), excerpt: txt(o.excerpt, 420), salary: txt(o.salary, 60), remote: !!o.remote };
+    out.kind = kindOf(out);
+    return out;
+  }
+  /** Emploi salarié (CDI, CDD, stage, alternance…) ou mission freelance (prestation, contrat, à la mission). */
+  function kindOf(job) {
+    const t = low([job.type, job.title, (job.tags || []).join(' ')].join(' '));
+    if (/freelanc|free-lance|contractor|contract\b|contrat de prestation|prestation|consultant|a la mission|mission ponctuelle|ponctuel|part[- ]?time|temps partiel|temporary|gig\b|commission|auto-?entrepreneur|independant|1099/.test(t)) return 'mission';
+    return 'job';
   }
   /** Même offre publiée sur plusieurs tableaux : on n'en garde qu'une. */
   function dedupe(list) {
@@ -173,8 +181,8 @@
 
   /* ── Interface ── */
   const Jobs = {
-    STATUS, SOURCES, OSS, normalize, dedupe, profileWords, score, langOf, pickProjects, bestTag, compose, followUps,
-    _tab: 'search', _results: null, _errors: [], _filter: '',
+    STATUS, SOURCES, OSS, kindOf, normalize, dedupe, profileWords, score, langOf, pickProjects, bestTag, compose, followUps,
+    _tab: 'search', _results: null, _errors: [], _filter: '', _kind: '',
     render() {
       const root = document.getElementById('jobs-root'); if (!root) return;
       const s = load(), due = followUps(s.apps, Date.now()).length;
@@ -220,12 +228,14 @@
     },
     _list(list, st) {
       const tracked = new Set(st.apps.map(a => a.url));
-      const shown = list.filter(j => !st.remoteOnly || j.remote).filter(j => st.sources.includes(j.source));
+      const shown = list.filter(j => !st.remoteOnly || j.remote).filter(j => st.sources.includes(j.source)).filter(j => !this._kind || j.kind === this._kind);
+      const kinds = [['', 'Tout'], ['job', '👔 Emploi salarié'], ['mission', '🤝 Mission freelance']];
       const ago = t => { if (!t) return ''; const d = Math.round((Date.now() - t) / DAY); return d <= 0 ? "aujourd’hui" : d === 1 ? 'hier' : 'il y a ' + d + ' j'; };
       return (this._errors.length ? `<p class="jb-hint jb-warn">Indisponible pour le moment : ${esc(this._errors.join(', '))}.</p>` : '')
+        + `<div class="jb-chips">${kinds.map(([k, l]) => `<button type="button" class="lk-chip${this._kind === k ? ' on' : ''}" data-kind="${k}">${l} · ${list.filter(j => !k || j.kind === k).length}</button>`).join('')}</div>`
         + `<p class="jb-hint">${shown.length} offre${shown.length > 1 ? 's' : ''}, les plus proches de ton profil en premier.</p>`
         + (shown.map(j => `<article class="jb-job" data-job="${esc(j.id)}">
-            <div class="jb-jh"><b>${esc(j.title)}</b>${j.score >= 40 ? `<span class="jb-match" title="Correspondance avec ton profil">★ ${j.score} %</span>` : ''}</div>
+            <div class="jb-jh"><b>${esc(j.title)} <span class="jb-kind ${j.kind}">${j.kind === 'mission' ? 'Freelance' : 'Salarié'}</span></b>${j.score >= 40 ? `<span class="jb-match" title="Correspondance avec ton profil">★ ${j.score} %</span>` : ''}</div>
             <div class="jb-meta">${esc(j.company || '—')} · ${esc(j.location || 'Monde')}${j.type ? ' · ' + esc(j.type) : ''}${j.salary ? ' · ' + esc(j.salary) : ''} · ${ago(j.date)}</div>
             ${j.tags.length ? `<div class="jb-tags">${j.tags.slice(0, 5).map(t => `<i>${esc(t)}</i>`).join('')}</div>` : ''}
             <div class="jb-act"><a class="jb-via" href="${esc(j.url)}" target="_blank" rel="noopener">via ${esc(SOURCES[j.source].label)} ↗</a>
@@ -235,6 +245,7 @@
     _bindList() {
       const res = document.getElementById('jb-res'); if (!res || !this._results) return;
       const byId = id => this._results.find(j => j.id === id);
+      res.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { this._kind = b.dataset.kind; res.innerHTML = this._list(this._results, load()); this._bindList(); });
       res.querySelectorAll('[data-track]').forEach(b => b.onclick = () => { const j = byId(b.dataset.track); if (j && this.track(j)) { b.disabled = true; b.textContent = '✓ Suivie'; } });
       res.querySelectorAll('[data-prep]').forEach(b => b.onclick = () => { const j = byId(b.dataset.prep); if (j) this.prepare(this.track(j, true)); });
     },
@@ -242,26 +253,29 @@
     track(j, quiet) {
       const st = load();
       let a = st.apps.find(x => x.url === j.url);
-      if (!a) { a = { id: 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: j.title, company: j.company, url: j.url, source: j.source || 'manual', location: j.location || '', tags: j.tags || [], excerpt: j.excerpt || '', email: j.email || '', status: 'todo', createdAt: Date.now() }; st.apps.unshift(a); save(st); if (!quiet) toast('Ajoutée à tes candidatures ✓', 'var(--green)', 1600); }
+      if (!a) { a = { id: 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: j.title, company: j.company, url: j.url, source: j.source || 'manual', location: j.location || '', tags: j.tags || [], excerpt: j.excerpt || '', email: j.email || '', status: 'todo', kind: j.kind || kindOf(j), createdAt: Date.now() }; st.apps.unshift(a); save(st); if (!quiet) toast('Ajoutée à tes candidatures ✓', 'var(--green)', 1600); }
       this.badge();
       return a;
     },
     _apps() {
       const p = document.getElementById('jb-panel'), st = load(), now = Date.now(), due = new Set(followUps(st.apps, now).map(a => a.id));
       const counts = Object.fromEntries(STATUS.map(([k]) => [k, st.apps.filter(a => a.status === k).length]));
-      const list = st.apps.filter(a => !this._filter || (this._filter === 'due' ? due.has(a.id) : a.status === this._filter));
+      const list = st.apps.filter(a => !this._filter || (this._filter === 'due' ? due.has(a.id) : a.status === this._filter)).filter(a => !this._akind || (a.kind || 'job') === this._akind);
       const sentWeek = st.apps.filter(a => a.sentAt && now - a.sentAt < 7 * DAY).length;
       const answered = st.apps.filter(a => ['interview', 'offer', 'no'].includes(a.status)).length, sent = st.apps.filter(a => a.sentAt).length;
       p.innerHTML = `<div class="jb-kpis"><div><b>${sentWeek}</b><small>envoyées cette semaine</small></div><div><b>${sent ? Math.round(answered / sent * 100) : 0} %</b><small>taux de réponse</small></div><div><b>${counts.interview}</b><small>entretien${counts.interview > 1 ? 's' : ''}</small></div><div><b>${due.size}</b><small>à relancer</small></div></div>
+        <div class="jb-chips">${[['', 'Tout'], ['job', '👔 Salarié'], ['mission', '🤝 Freelance']].map(([k, l]) => `<button type="button" class="lk-chip${(this._akind || '') === k ? ' on' : ''}" data-akind="${k}">${l} · ${st.apps.filter(a => !k || (a.kind || 'job') === k).length}</button>`).join('')}</div>
         <div class="jb-chips"><button type="button" class="lk-chip${!this._filter ? ' on' : ''}" data-f="">Toutes · ${st.apps.length}</button>${due.size ? `<button type="button" class="lk-chip${this._filter === 'due' ? ' on' : ''}" data-f="due">🔔 À relancer · ${due.size}</button>` : ''}${STATUS.map(([k, l, i]) => `<button type="button" class="lk-chip${this._filter === k ? ' on' : ''}" data-f="${k}">${i} ${l} · ${counts[k]}</button>`).join('')}</div>
         <div class="jb-apps">${list.map(a => `<div class="jb-app${due.has(a.id) ? ' due' : ''}" data-app="${esc(a.id)}">
-            <div class="jb-at"><b>${esc(a.title)}</b><small>${esc(a.company || '—')}${a.sentAt ? ' · envoyée le ' + new Date(a.sentAt).toLocaleDateString('fr-FR') : ' · ajoutée le ' + new Date(a.createdAt).toLocaleDateString('fr-FR')}${due.has(a.id) ? ' · <span class="jb-warn">à relancer</span>' : ''}</small></div>
+            <div class="jb-at"><b>${esc(a.title)} <span class="jb-kind ${a.kind || 'job'}">${a.kind === 'mission' ? 'Freelance' : 'Salarié'}</span>${a.workspace ? ' <span class="jb-kind ws">→ projet</span>' : ''}</b><small>${esc(a.company || '—')}${a.sentAt ? ' · envoyée le ' + new Date(a.sentAt).toLocaleDateString('fr-FR') : ' · ajoutée le ' + new Date(a.createdAt).toLocaleDateString('fr-FR')}${due.has(a.id) ? ' · <span class="jb-warn">à relancer</span>' : ''}</small></div>
             <select class="prop-input jb-st" data-st="${esc(a.id)}" aria-label="Statut">${STATUS.map(([k, l, i]) => `<option value="${k}"${a.status === k ? ' selected' : ''}>${i} ${l}</option>`).join('')}</select>
-            <span class="el-act"><button type="button" data-prep2="${esc(a.id)}" title="${a.status === 'todo' ? 'Préparer la candidature' : due.has(a.id) ? 'Préparer la relance' : 'Revoir le message'}" aria-label="Préparer">✉</button>${a.url ? `<a class="jb-ic" href="${esc(a.url)}" target="_blank" rel="noopener" title="Ouvrir l’offre" aria-label="Ouvrir l’offre">↗</a>` : ''}<button type="button" data-rm="${esc(a.id)}" title="Retirer" aria-label="Retirer">✕</button></span></div>`).join('') || '<p class="jb-hint">Aucune candidature ici. Suis une offre depuis Rechercher, ou ajoute-en une.</p>'}</div>
+            <span class="el-act">${a.kind === 'mission' ? `<button type="button" data-proj="${esc(a.id)}" title="${a.workspace ? 'Ouvrir le dossier client' : 'Mission acceptée : créer le client et le projet'}" aria-label="Projet client">${a.workspace ? '📂' : '🤝'}</button>` : ''}<button type="button" data-prep2="${esc(a.id)}" title="${a.status === 'todo' ? 'Préparer la candidature' : due.has(a.id) ? 'Préparer la relance' : 'Revoir le message'}" aria-label="Préparer">✉</button>${a.url ? `<a class="jb-ic" href="${esc(a.url)}" target="_blank" rel="noopener" title="Ouvrir l’offre" aria-label="Ouvrir l’offre">↗</a>` : ''}<button type="button" data-rm="${esc(a.id)}" title="Retirer" aria-label="Retirer">✕</button></span></div>`).join('') || '<p class="jb-hint">Aucune candidature ici. Suis une offre depuis Rechercher, ou ajoute-en une.</p>'}</div>
         <form class="el-form jb-add" id="jb-add" autocomplete="off"><div class="lk-h">＋ Ajouter une offre trouvée ailleurs</div>
-          <div class="lk-fields"><input class="prop-input" id="ja-title" maxlength="140" placeholder="Poste *" required><input class="prop-input" id="ja-company" maxlength="80" placeholder="Entreprise"><input class="prop-input" id="ja-url" maxlength="300" placeholder="Lien de l’offre (https://…)"><input class="prop-input" id="ja-email" type="email" maxlength="120" placeholder="E-mail du recruteur (facultatif)"></div>
+          <div class="lk-fields"><input class="prop-input" id="ja-title" maxlength="140" placeholder="Poste *" required><input class="prop-input" id="ja-company" maxlength="80" placeholder="Entreprise"><input class="prop-input" id="ja-url" maxlength="300" placeholder="Lien de l’offre (https://…)"><input class="prop-input" id="ja-email" type="email" maxlength="120" placeholder="E-mail du recruteur (facultatif)"><select class="prop-input" id="ja-kind" aria-label="Type"><option value="job">👔 Emploi salarié</option><option value="mission">🤝 Mission freelance</option></select></div>
           <div class="sys-row"><button type="submit" class="btn btn-accent" style="font-size:10px">Ajouter</button></div></form>`;
       p.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { this._filter = b.dataset.f; this._apps(); });
+      p.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => this.toProject(b.dataset.proj));
+      p.querySelectorAll('[data-akind]').forEach(b => b.onclick = () => { this._akind = b.dataset.akind; this._apps(); });
       p.querySelectorAll('[data-st]').forEach(sel => sel.onchange = () => this.setStatus(sel.dataset.st, sel.value));
       p.querySelectorAll('[data-prep2]').forEach(b => b.onclick = () => { const a = load().apps.find(x => x.id === b.dataset.prep2); if (a) this.prepare(a, due.has(a.id)); });
       p.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const s2 = load(), a = s2.apps.find(x => x.id === b.dataset.rm); if (!a || !confirm('Retirer « ' + a.title + ' » du suivi ?')) return; s2.apps = s2.apps.filter(x => x.id !== a.id); save(s2); this.render(); });
@@ -269,9 +283,30 @@
         ev.preventDefault(); const v = id => p.querySelector('#' + id).value.trim();
         const url = v('ja-url') ? https(/^https?:/i.test(v('ja-url')) ? v('ja-url') : 'https://' + v('ja-url')) : '';
         if (v('ja-url') && !url) return toast('Lien invalide (https://…)', '#c0392b', 2200);
-        const st2 = load(); st2.apps.unshift({ id: 'j' + Date.now().toString(36), title: v('ja-title').slice(0, 140), company: v('ja-company').slice(0, 80), url, email: v('ja-email').slice(0, 120), source: 'manual', tags: [], excerpt: '', status: 'todo', createdAt: Date.now() });
+        const st2 = load(); st2.apps.unshift({ id: 'j' + Date.now().toString(36), title: v('ja-title').slice(0, 140), company: v('ja-company').slice(0, 80), url, email: v('ja-email').slice(0, 120), source: 'manual', tags: [], excerpt: '', status: 'todo', kind: v('ja-kind') === 'mission' ? 'mission' : 'job', createdAt: Date.now() });
         save(st2); this.render(); toast('Offre ajoutée ✓', 'var(--green)', 1500);
       };
+    },
+    /** Mission freelance acceptée → fiche client (si absente) + dossier projet privé dans Clients & Projets.
+        Un emploi salarié reste une candidature : jamais converti. */
+    toProject(id) {
+      const st = load(), a = st.apps.find(x => x.id === id);
+      if (!a || a.kind !== 'mission' || !window.ClientWorkspace) return;
+      if (a.workspace && ClientWorkspace.get(a.workspace)) { showPage('cp'); ClientWorkspace.open(a.workspace); return; }
+      const clientName = (a.company || '').trim() || (prompt('Nom du client pour cette mission', '') || '').trim();
+      if (!clientName) return;
+      if (!confirm('Créer le projet « ' + a.title + ' » pour « ' + clientName + ' » ?\n\n• fiche client (si elle n’existe pas encore)\n• dossier projet privé dans Clients & Projets\n\nLa candidature reste dans ton suivi, reliée au dossier. Rien n’est envoyé au client.')) return;
+      let clients = []; try { clients = JSON.parse(localStorage.getItem('hub_clients') || '[]'); } catch {}
+      if (!Array.isArray(clients)) clients = [];
+      let client = clients.find(c => String(c.name || '').trim().toLocaleLowerCase('fr') === clientName.toLocaleLowerCase('fr'));
+      if (!client) { client = { id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now().toString(36)), name: clientName.slice(0, 120), type: '', status: 'active', progress: 0, revenue: 0, source: 'emploi', createdAt: Date.now() }; clients.push(client); localStorage.setItem('hub_clients', JSON.stringify(clients)); }
+      const token = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 20);
+      ClientWorkspace.ensure(token, { clientId: client.id, clientName: client.name, projectName: a.title.slice(0, 120), projectType: 'Mission', stage: 'request', localOnly: true });
+      a.workspace = token; a.convertedAt = Date.now(); if (a.status === 'todo' || a.status === 'sent' || a.status === 'interview') a.status = 'offer';
+      save(st);
+      try { if (window.CP) { CP._links = CP._mergeLinks(CP._links.filter(l => !l.localOnly)); CP.invalidateSearch && CP.invalidateSearch(); } } catch {}
+      toast('Projet « ' + a.title + ' » créé dans Clients & Projets ✓', 'var(--green)', 2600);
+      showPage('cp'); ClientWorkspace.open(token);
     },
     setStatus(id, status) {
       const st = load(), a = st.apps.find(x => x.id === id); if (!a || !STATUS.some(s => s[0] === status)) return;
