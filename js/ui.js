@@ -836,7 +836,7 @@ function showPage(id) {
   if(id==='github') setTimeout(()=>GHPage.init(),50);
   if(id==='editor') { edResetPanels(); edLoad(); if (window.EdLite) EdLite.sync(); setTimeout(edRefreshPreview,100); }
   if(id==='overview') { window.Analytics?.refresh(); if(typeof syncKPIs==='function')syncKPIs(); if(typeof renderActivity==='function')renderActivity(); window.QuoteUI?.loadAcceptances?.(); window.Notify?.loadInbox?.(); }
-  if(id==='storage')  { window.StorageUI?.init(); window.StorageUI?.render(); }
+  if(id==='storage')  (window.HubLazy ? HubLazy.need('storageUi') : Promise.resolve()).then(() => { window.StorageUI?.init(); window.StorageUI?.render(); }).catch(() => showToast('Stockage indisponible (réseau)', '#c0392b', 3000));
   if(id==='cp')       { window.CP?.render(); }
   if(id==='devis')    { window.QuoteUI?.init(); }
   // Pages secondières : rendu à la première visite (elles sont peintes en

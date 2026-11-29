@@ -881,6 +881,10 @@ html.hub-calm *,html.hub-calm *::before,html.hub-calm *::after{animation-duratio
 #page-cp>.section-header>.section-title,#page-devis>.section-header>.section-title,#page-portals>.section-header>.section-title,
 #page-cp>.section-header>.section-line,#page-devis>.section-header>.section-line,#page-portals>.section-header>.section-line{display:none}
 #page-cp>.section-header,#page-devis>.section-header,#page-portals>.section-header{justify-content:flex-end}
+/* 3.31.4 : même règle pour tous les espaces fusionnés (classe posée par js/business-nav.js) : l’onglet nomme déjà la page */
+.page.pg-merged>.section-header>.section-title,.page.pg-merged>.section-header>.section-line{display:none}
+.page.pg-merged>.section-header{justify-content:flex-end}
+.page.pg-merged>.section-header:not(:has(.btn,button,select,input)){display:none}
 #kbd-help{position:fixed;inset:0;z-index:1350;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .kbd-card{width:min(520px,100%);background:var(--s1);border:1px solid var(--border2);border-radius:14px;padding:14px 16px;box-shadow:0 20px 60px #000a}
 .kbd-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px}.kbd-row small{color:var(--muted2);text-align:right}
@@ -2851,7 +2855,6 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 <script src="js/command-palette.js"></script>
 <script src="js/mobile-nav.js"></script>
 <script src="js/system.js"></script>
-<script src="js/vendor/qrcode.min.js"></script>
 <!-- 3.31.3 : js/toolbox.js et js/finance.js sont chargés à la demande (js/lazy.js) -->
 <script src="js/hub-drop.js"></script>
 <script src="js/behance-quick.js"></script>
@@ -2877,7 +2880,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 <script src="js/ui.js"></script>
 <script src="js/canvas.js"></script>
 <script src="js/behance-editor.js"></script>
-<script src="js/storage-ui.js"></script>
+<!-- 3.31.4 : js/storage-ui.js et js/vendor/qrcode.min.js sont chargés à la demande (js/lazy.js) -->
 <script src="js/analytics.js"></script>
 <script src="js/quote.js"></script>
 <script src="js/client-workspace.js"></script>
@@ -2890,6 +2893,7 @@ button.edperf .edperf-track span{display:block;height:100%;background:var(--gree
 const SANKAI_REPO = 'N7T0-OF/sankai-life';
 async function settingsRenderSankai() {
   const box = document.getElementById('sankai-panel'); if (!box) return;
+  if (typeof qrcode !== 'function' && window.HubLazy) await HubLazy.need('qrcode').catch(() => {});   // 3.31.4 : QR à la demande
   const repo = SANKAI_REPO, latest = 'https://github.com/' + repo + '/releases/latest';
   const acc = (window.hubAccentHex && hubAccentHex()) || '#C8FF00', name = (SiteConfig.get().siteName || '').trim();
   let qr = ''; try { const q = qrcode(0, 'M'); q.addData(latest); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch {}
@@ -3864,8 +3868,10 @@ function downloadQRPng(svgEl) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
 }
 /* ═══ QR CONTEXTUEL — vrai QR scannable (partage portfolio / site / portail) ═══ */
-function showQR(url, title) {
+function showQR(url, title, _loaded) {
   if (!url) { showToast('Aucun lien à partager','#e4b24a',1500); return; }
+  // 3.31.4 : la bibliothèque QR arrive à la demande ; on l'attend une fois (sans elle, le lien reste affiché).
+  if (typeof qrcode !== 'function' && window.HubLazy && !_loaded) { const go = () => showQR(url, title, true); HubLazy.need('qrcode').then(go, go); return; }
   // 3.23 : QR généré dans le navigateur (js/vendor/qrcode.min.js) — le lien n'est plus envoyé à un service tiers.
   let svg = '';
   try { const q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch {}

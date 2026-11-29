@@ -1336,6 +1336,7 @@ const NOTIFY_EVENTS = [
    À chaque release : prépendre une ligne ici (et rien d'autre).
 ══════════════════════════════════════════════════════════════════════════ */
 const HUB_VERSIONS = [
+  ['3.31.4', "Démarrage encore plus léger : Stockage et la bibliothèque des QR codes ne se chargent plus qu’au besoin (chaque QR attend sa bibliothèque, l’impression d’une facture aussi). Espaces fusionnés : plus de titre en double sous les onglets."],
   ['3.31.3', "Site publié : l’icône du son n’apparaît que si un son est vraiment lisible (fichier introuvable, économie de données → pas d’icône) ; « Retirer tout le son » enlève aussi le son de clic. Barre latérale plus courte : Facturation rejoint Finances (Factures & dépenses · Vue d’ensemble · Projets & produits · Revenus & import), Outils rejoint Stockage (Fichiers & outils). Finances et Outils ne ralentissent plus le démarrage."],
   ['3.31.2', "Sécurité : un token GitHub collé n’est plus jamais gardé dans le navigateur (il est confié au relais, et une ancienne session est migrée au démarrage) ; aucune sauvegarde vers un dépôt devenu public. Finances : « reste à encaisser » aujourd’hui et en fin de période séparés, mêmes montants partout. Restauration sur un autre appareil vérifiée."],
   ['3.31.1', "Site : le bouton son ne recouvre plus le badge, et le son de clic joue à chaque clic. Notifications datées (jour et heure), regroupées par jour. Règlement impossible à enregistrer deux fois. Démarrage encore allégé."],

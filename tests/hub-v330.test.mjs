@@ -93,7 +93,7 @@ test('pay per mission: planned, cashed, remaining, real hourly rate, profitable 
 
 test('get paid: invoices carry a pay-online link + QR code, PayPal.me gets the amount, reminders include it', () => {
   const src = read('js/business.js');
-  const chunk = src.slice(src.indexOf('    payLink(inv) {'), src.indexOf('    print(id) {'));
+  const chunk = src.slice(src.indexOf('    payLink(inv) {'), src.indexOf('    print(id, win) {'));
   const ctx = { cfg: {}, URL, Math, Number, String };
   vm.createContext(ctx);
   vm.runInContext('var SiteConfig={get:()=>cfg};var B={' + chunk + '};this.B=B;', ctx);

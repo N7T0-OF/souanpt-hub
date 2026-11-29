@@ -64,6 +64,7 @@
       bar.id = g.barId; bar.className = 'biz-tabs'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', g.aria); bar.hidden = true;
       bar.innerHTML = g.tabs.map((t, i) => `<button type="button" role="tab" data-i="${i}" data-tab="${t.page}" aria-selected="false"><span>${t.icon}</span> ${t.label}<span class="biz-tab-b" data-slot="${i}"></span></button>`).join('');
       first.parentNode.insertBefore(bar, first);
+      pages.forEach(p => p.classList.add('pg-merged'));   // titre en double masqué (CSS), l'onglet nomme la page
       bar.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const t = g.tabs[+b.dataset.i]; this.open(t.page, t.sub); });
       // Pastilles d'origine (mises à jour par leurs modules) déplacées dans les onglets.
       g.tabs.forEach((t, i) => { if (!t.badge) return; const b = document.getElementById(t.badge), slot = bar.querySelector(`[data-slot="${i}"]`); if (b && slot) slot.appendChild(b); });

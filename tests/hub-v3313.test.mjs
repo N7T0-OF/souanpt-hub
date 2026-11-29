@@ -94,10 +94,43 @@ test('Finances and Outils leave the startup: loaded with their page, otherwise i
   const app = read('app.html'), lazy = read('js/lazy.js');
   assert.doesNotMatch(app, /<script src="js\/(finance|toolbox)\.js"><\/script>/);
   assert.match(lazy, /finance: 'js\/finance\.js', toolbox: 'js\/toolbox\.js'/);
-  assert.match(lazy, /Lazy\.idle\(\(\) => \{ Lazy\.need\('finance'\)\.catch\(\(\) => \{\}\); Lazy\.need\('toolbox'\)\.catch\(\(\) => \{\}\); \}, 6000\)/);
+  assert.match(lazy, /Lazy\.idle\(\(\) => \{ \['finance', 'toolbox', 'storageUi', 'qrcode'\]\.forEach\(n => Lazy\.need\(n\)\.catch\(\(\) => \{\}\)\); \}, 6000\)/);
   assert.match(read('js/ui.js'), /if \(id === 'finances'\) \(window\.HubLazy \? HubLazy\.need\('finance'\)/);
   assert.match(read('js/client-workspace.js'), /: window\.HubLazy \? this\._sec\('Finances du projet', '📊', this\._finLater\(w\), ''\)/, 'client folder: placeholder filled when the module arrives');
   assert.match(read('js/business.js'), /if \(!window\.HubFinance && window\.HubLazy && !opts\._waited\) return HubLazy\.need\('finance'\)/, 'expense form waits for the project list');
   assert.match(app, /onclick="BizNav\.open\('finances','projects','sankai'\)"/, 'Sankai Life card works before Finances is loaded');
   assert.match(read('js/command-palette.js'), /const tool = name => \(window\.HubLazy \? HubLazy\.need\('toolbox'\)/);
+});
+
+test('3.31.4: Stockage and the QR library load on demand; every QR waits for it; invoice print keeps its window', async () => {
+  const app = read('app.html'), lazy = read('js/lazy.js');
+  assert.doesNotMatch(app, /<script src="js\/(storage-ui|vendor\/qrcode\.min)\.js"><\/script>/);
+  assert.match(lazy, /storageUi: 'js\/storage-ui\.js', qrcode: 'js\/vendor\/qrcode\.min\.js'/);
+  assert.match(read('js/ui.js'), /if\(id==='storage'\)  \(window\.HubLazy \? HubLazy\.need\('storageUi'\)/);
+  assert.match(app, /if \(typeof qrcode !== 'function' && window\.HubLazy && !_loaded\) \{ const go = \(\) => showQR\(url, title, true\);/, 'share QR');
+  assert.match(app, /if \(typeof qrcode !== 'function' && window\.HubLazy\) await HubLazy\.need\('qrcode'\)/, 'Sankai Life QR');
+
+  // Facture : la fenêtre s'ouvre pendant le clic (sinon le navigateur la bloque), la facture y est écrite ensuite.
+  const writes = []; let opened = 0, resolveLoad;
+  const ctx = { window: null, document: { getElementById: () => null, querySelector: () => null }, localStorage: { getItem: k => k === 'hub_business' ? JSON.stringify({ name: 'Moi' }) : k === 'hub_invoices' ? JSON.stringify([{ id: 'i1', number: 'F-1', client: 'A', price: 100, status: 'pending', createdAt: 1 }]) : null, setItem() {}, removeItem() {} },
+    setTimeout: () => 0, showToast: () => {}, Date, Math, Number, String, JSON, Object, Array, Map, Set, Promise, URL, RegExp, Blob: class {},
+    SiteConfig: { get: () => ({ stripeLink: 'https://buy.stripe.com/test' }) },
+    HubLazy: { need: () => new Promise(r => { resolveLoad = r; }) } };
+  ctx.window = ctx;
+  ctx.open = () => { opened++; return { document: { open() {}, write: h => writes.push(h), close() {} } }; };
+  vm.createContext(ctx); vm.runInContext(read('js/business.js'), ctx);
+  ctx.Biz.print('i1');
+  assert.equal(opened, 1, 'window opened synchronously, inside the click');
+  assert.match(writes[0], /Préparation de la facture/);
+  ctx.qrcode = () => ({ addData() {}, make() {}, createSvgTag: () => '<svg id="qr"></svg>' });
+  resolveLoad(); await new Promise(r => setImmediate(r));
+  assert.equal(opened, 1, 'no second window');
+  assert.match(writes[writes.length - 1], /<svg id="qr"><\/svg>/, 'the invoice is written with its payment QR');
+});
+
+test('merged spaces: no duplicated page title under the tabs', () => {
+  assert.match(read('js/business-nav.js'), /pages\.forEach\(p => p\.classList\.add\('pg-merged'\)\)/);
+  const app = read('app.html');
+  assert.match(app, /\.page\.pg-merged>\.section-header>\.section-title,\.page\.pg-merged>\.section-header>\.section-line\{display:none\}/);
+  assert.match(app, /\.page\.pg-merged>\.section-header:not\(:has\(\.btn,button,select,input\)\)\{display:none\}/, 'a header left without controls disappears');
 });

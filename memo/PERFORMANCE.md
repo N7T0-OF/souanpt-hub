@@ -87,3 +87,16 @@ Lecture honnête : sur ce PC, avec un serveur local et une bonne connexion pour 
 | Transfert brotli | 395 438 o | 369 437 o (−6,6 %) |
 
 Depuis 3.30.0 (2 000 429 o bruts, 543 376 o brotli, 44 scripts) : −29,3 % brut, −32,0 % transférés, 6 scripts de moins au démarrage. Les deux modules arrivent ensuite au calme (≈ 2,5 s après le chargement) ou dès l’ouverture de leur page.
+
+## 3.31.4 : Stockage et QR code à la demande
+
+`node bench/startup-weight.cjs 1e948c0` (3.31.3) puis `node bench/startup-weight.cjs`, Firebase désactivé :
+
+| | 3.31.3 | 3.31.4 |
+| --- | --- | --- |
+| Scripts bloquants | 38 | 36 |
+| Brut | 1 411 585 o | 1 371 213 o (−2,9 %) |
+| Transfert gzip | 427 456 o | 412 565 o (−3,5 %) |
+| Transfert brotli | 369 520 o | 356 265 o (−3,6 %) |
+
+Depuis 3.30.0 : 44 → 36 scripts au démarrage, −31,5 % brut, −34,4 % transférés (brotli). Les QR codes (partage, Sankai Life, facture, connexion par QR) attendent la bibliothèque ; l’impression d’une facture ouvre sa fenêtre pendant le clic puis y écrit la facture, pour ne pas être bloquée par le navigateur.

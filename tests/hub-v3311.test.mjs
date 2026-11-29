@@ -60,6 +60,6 @@ test('startup: import and phone pairing load on demand; the phone QR link still 
   const app = read('app.html'), lazy = read('js/lazy.js');
   assert.doesNotMatch(app, /<script src="js\/client-import\.js"><\/script>/); assert.doesNotMatch(app, /<script src="js\/device-pair\.js"><\/script>/);
   assert.match(lazy, /clientImport: 'js\/client-import\.js', devicePair: 'js\/device-pair\.js'/);
-  assert.match(lazy, /if \(\/\^#pair=\/\.test\(location\.hash\)\) Lazy\.need\('devicePair'\)/);
+  assert.match(lazy, /if \(\/\^#pair=\/\.test\(location\.hash\)\) needAll\(\['qrcode', 'devicePair'\]\)/);
   assert.match(read('js/device-pair.js'), /if \(document\.readyState === 'loading'\) document\.addEventListener\('DOMContentLoaded', \(\) => DevicePair\.fromHash\(\)\);\s*else DevicePair\.fromHash\(\);/, 'loaded late, it still reads #pair= immediately');
 });

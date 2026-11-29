@@ -96,6 +96,7 @@ test('helpers and browser module', () => {
   assert.doesNotMatch(app, /api\.qrserver\.com/, 'no shared link sent to a third-party QR service anymore');
   // 3.31.1 : chargé à la demande ; tout de suite si l'adresse porte #pair= (téléphone).
   assert.match(app, /onclick="openDevicePair\(\)"/);
-  assert.match(readFileSync(new URL('../js/lazy.js', import.meta.url), 'utf8'), /if \(\/\^#pair=\/\.test\(location\.hash\)\) Lazy\.need\('devicePair'\)/);
-  assert.match(app, /<script src="js\/vendor\/qrcode\.min\.js"><\/script>/);
+  assert.match(readFileSync(new URL('../js/lazy.js', import.meta.url), 'utf8'), /if \(\/\^#pair=\/\.test\(location\.hash\)\) needAll\(\['qrcode', 'devicePair'\]\)/);
+  assert.match(readFileSync(new URL('../js/lazy.js', import.meta.url), 'utf8'), /qrcode: 'js\/vendor\/qrcode\.min\.js'/, 'QR library loaded on demand (3.31.4)');
+  assert.match(readFileSync(new URL('../js/lazy.js', import.meta.url), 'utf8'), /window\.openDevicePair = openWith\(\['qrcode', 'devicePair'\]/, 'the pairing window waits for the QR library');
 });

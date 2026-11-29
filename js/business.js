@@ -78,13 +78,22 @@
       const me = amt > 0 && /paypal\.(me|com\/paypalme)\/[^/?#]+\/?$/i.test(paypal);
       return { url: me ? paypal.replace(/\/?$/, '/') + amt + 'EUR' : paypal, label: 'PayPal' };
     },
-    print(id) {
+    print(id, win) {
       const inv = this.ensureNumber(id); if (!inv) return;
       const s = this.get(), c = this.clientOf(inv) || {};
       if (!s.name) { showToast?.('Renseigne d\'abord tes informations de facturation', '#e4b24a', 3500); return this.openSettings(); }
       const accent = (window.hubAccentHex && hubAccentHex()) || '#C8FF00';
       const paid = inv.status === 'paid';
       const pay = paid ? null : this.payLink(inv);
+      // 3.31.4 : QR du lien de paiement à la demande. La fenêtre s'ouvre tout de suite (le clic
+      // l'autorise), puis la facture y est écrite dès que la bibliothèque est là.
+      if (pay && typeof qrcode !== 'function' && window.HubLazy && !win) {
+        const w0 = window.open('', '_blank');
+        if (!w0) { showToast?.('Autorise les fenêtres pour ce site pour imprimer la facture', '#e4b24a', 4000); return; }
+        try { w0.document.write('<p style="font:14px system-ui;padding:24px">Préparation de la facture…</p>'); } catch {}
+        const go = () => this.print(id, w0); HubLazy.need('qrcode').then(go, go);
+        return;
+      }
       let qr = '';
       if (pay && typeof qrcode === 'function') { try { const q = qrcode(0, 'M'); q.addData(pay.url); q.make(); qr = q.createSvgTag({ cellSize: 3, margin: 1, scalable: true }); } catch {} }
       const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Facture ${e(inv.number)} — ${e(s.name)}</title>
@@ -123,7 +132,7 @@ ${s.b2b ? '<p>En cas de retard de paiement : pénalités au taux de trois fois l
 </div>
 <script>setTimeout(function(){try{print()}catch(e){}},400)</script>
 </body></html>`;
-      const w = window.open('', '_blank');
+      const w = win || window.open('', '_blank');
       if (!w) { showToast?.('Autorise les fenêtres pour ce site pour imprimer la facture', '#e4b24a', 4000); return; }
       w.document.open(); w.document.write(html); w.document.close();
       if (typeof renderInvoices === 'function') renderInvoices();
